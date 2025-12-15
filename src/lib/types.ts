@@ -1,0 +1,49 @@
+export type Screen =
+  | 'splash'
+  | 'login'
+  | 'permissions'
+  | 'home'
+  | 'ride-history'
+  | 'wallet'
+  | 'profile'
+  | 'settings'
+  | 'help'
+  | 'safety'
+  | 'refer'
+  | 'rewards'
+  | 'power-pass'
+  | 'coins'
+  | 'notifications'
+  | 'payments'
+  | 'claims'
+  | 'my-rating';
+
+export type User = {
+  phone: string;
+  name: string;
+  email: string;
+};
+
+export type Ride = {
+  id: string;
+  captain: {
+    name: string;
+    vehicle: string;
+    rating: number;
+    image: string;
+  };
+  pickup: string;
+  destination: string;
+  fare: number;
+  service: 'Bike' | 'Auto' | 'Cab';
+  date: string;
+};
+
+export type Service = {
+  id: 'Bike' | 'Auto' | 'Cab';
+  name: string;
+  description: string;
+  eta: number;
+  fare: number;
+  image: string;
+};
