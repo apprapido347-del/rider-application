@@ -115,7 +115,7 @@ function App() {
      }
   }, [rideHistory]);
   
-  const handleLogout = useCallback(() => {
+  const onLogout = useCallback(() => {
     // Firebase logout will be handled by the Settings page directly.
     // The onAuthStateChanged listener will then clear the user state.
     if (typeof window !== "undefined") {
@@ -161,7 +161,7 @@ function App() {
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
-        return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={handleLogout} />;
+        return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
       case 'ride-history':
         return <RideHistoryPage navigateTo={navigateTo} rides={rideHistory} />;
       case 'wallet':
@@ -187,12 +187,12 @@ function App() {
       case 'claims':
         return <ClaimsPage navigateTo={navigateTo} />;
       case 'settings':
-        return <SettingsPage navigateTo={navigateTo} onLogout={handleLogout} />;
+        return <SettingsPage navigateTo={navigateTo} onLogout={onLogout} />;
       case 'my-rating':
         return <MyRatingPage navigateTo={navigateTo} />;
       default:
          if (firebaseUser) {
-          return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={handleLogout} />;
+          return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
         }
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
     }
