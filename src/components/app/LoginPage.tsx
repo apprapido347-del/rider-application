@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import type { User, Screen } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser, signInAnonymously } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { doc } from 'firebase/firestore';
@@ -112,6 +112,32 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
     }
   };
 
+  const handleGuestLogin = async () => {
+    if (!auth) return;
+    setIsSubmitting(true);
+    try {
+      const userCredential = await signInAnonymously(auth);
+      const guestUser: User = { name: 'Guest User', email: '', phone: '' };
+      
+      if (firestore) {
+         const userProfileRef = doc(firestore, "userProfiles", userCredential.user.uid);
+         const userProfileData = {
+           id: userCredential.user.uid,
+           name: 'Guest User',
+         };
+         setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
+      }
+
+      onLoginSuccess(guestUser, userCredential.user);
+
+    } catch (error: any) {
+      console.error("Error with guest login:", error);
+      toast({ variant: 'destructive', title: "Guest login failed", description: "Please try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const renderStep = () => {
     switch (step) {
       case 'phone':
@@ -142,7 +168,18 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
               <Button type="submit" className="w-full h-14 text-lg" disabled={phone.length !== 10 || isSubmitting}>
                 {isSubmitting ? "Sending..." : "Next"}
               </Button>
-              <p className="text-xs text-muted-foreground text-center px-4">
+               <div className="relative w-full flex items-center justify-center my-2">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t"></span>
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or</span>
+                </div>
+              </div>
+              <Button variant="outline" className="w-full h-14 text-lg" onClick={handleGuestLogin} disabled={isSubmitting}>
+                {isSubmitting ? "Logging in..." : "Continue as Guest"}
+              </Button>
+              <p className="text-xs text-muted-foreground text-center px-4 pt-2">
                 By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> & <a href="#" className="underline">Privacy Policy</a>.
               </p>
             </CardFooter>
