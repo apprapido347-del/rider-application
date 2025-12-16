@@ -1,5 +1,4 @@
 'use client';
-import Image from 'next/image';
 import VehicleIcon from './VehicleIcon';
 import type { Service } from '@/lib/types';
 import { useEffect, useState } from 'react';
@@ -41,16 +40,16 @@ export default function Map({ stage, selectedService }: MapProps) {
 
   return (
     <div className="relative h-full w-full bg-secondary/30">
-      <Image
-        src="https://picsum.photos/seed/map/1200/1200"
-        alt="Map placeholder"
-        fill
-        sizes="100vw"
-        style={{ objectFit: 'cover' }}
-        className="opacity-30"
-        data-ai-hint="map background"
-        priority
-      />
+      <iframe
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124413.9877478676!2d77.51860882772594!3d12.96998634914164!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka%2C%20India!5e0!3m2!1sen!2sus!4v1716382582193!5m2!1sen!2sus"
+        width="100%"
+        height="100%"
+        style={{ border: 0 }}
+        allowFullScreen={false}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        className="opacity-40 grayscale"
+      ></iframe>
       
       {/* User's location pin */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
@@ -67,7 +66,7 @@ export default function Map({ stage, selectedService }: MapProps) {
       
       {/* Simulated Route */}
       {showRoute && (
-          <svg className="absolute inset-0 w-full h-full" >
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" >
               <line 
                 x1="50%" y1="50%" 
                 x2="80%" y2="80%"
@@ -81,7 +80,7 @@ export default function Map({ stage, selectedService }: MapProps) {
 
       {/* Captain's vehicle */}
       {showCaptain && selectedService && (
-        <div className="absolute transition-all duration-1000 ease-linear" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
+        <div className="absolute transition-all duration-1000 ease-linear pointer-events-none" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
             <VehicleIcon service={selectedService} />
         </div>
       )}
