@@ -1,5 +1,6 @@
 export type Screen =
   | 'splash'
+  | 'role-selection'
   | 'login'
   | 'permissions'
   | 'home'

@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import SplashScreen from '@/components/app/SplashScreen';
+import RoleSelectionPage from '@/components/app/RoleSelectionPage';
 import LoginPage from '@/components/app/LoginPage';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
@@ -49,11 +50,17 @@ export default function AppController() {
 
     const timer = setTimeout(() => {
       if (currentScreen === 'splash') {
-        setCurrentScreen(storedUser ? 'home' : 'login');
+        setCurrentScreen(storedUser ? 'home' : 'role-selection');
       }
     }, 2500);
 
     return () => clearTimeout(timer);
+  }, []);
+
+  const handleRoleSelection = useCallback((role: 'rider' | 'captain' | 'admin') => {
+    // For now, all roles go to the same login page.
+    // This can be expanded later.
+    setCurrentScreen('login');
   }, []);
 
   const handleLoginSuccess = useCallback((loggedInUser: User) => {
@@ -117,6 +124,8 @@ export default function AppController() {
     switch (currentScreen) {
       case 'splash':
         return <SplashScreen />;
+      case 'role-selection':
+        return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
       case 'login':
         return <LoginPage onLoginSuccess={handleLoginSuccess} />;
       case 'permissions':
