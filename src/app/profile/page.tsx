@@ -23,6 +23,7 @@ import {
   CreditCard,
   MessageSquareQuote,
   Trash2,
+  Edit,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
@@ -91,13 +92,14 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
                 <AvatarFallback>{user?.name?.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
               <div className="absolute bottom-1 right-1 bg-primary rounded-full p-1.5 border-2 border-background group-hover:bg-primary/90 transition-colors">
-                <UserIcon className="h-4 w-4 text-primary-foreground" />
+                <Edit className="h-4 w-4 text-primary-foreground" />
               </div>
             </label>
           </div>
           <div>
             <h2 className="text-2xl font-bold">{user?.name}</h2>
             <p className="text-muted-foreground">{user?.phone}</p>
+            <p className="text-sm text-muted-foreground">{user?.email}</p>
           </div>
         </div>
 
