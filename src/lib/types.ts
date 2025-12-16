@@ -18,7 +18,9 @@ export type Screen =
   | 'notifications'
   | 'payments'
   | 'claims'
-  | 'my-rating';
+  | 'my-rating'
+  | 'otp-verified'
+  | 'details';
 
 export type User = {
   phone: string;

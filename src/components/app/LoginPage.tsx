@@ -1,39 +1,114 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import type { User, Screen } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
+import { useFirebase } from '@/firebase';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { doc } from 'firebase/firestore';
+
+
+declare global {
+  interface Window {
+    recaptchaVerifier: RecaptchaVerifier;
+    confirmationResult: ConfirmationResult;
+  }
+}
 
 type LoginPageProps = {
-  onLoginSuccess: (user: User) => void;
+  onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
+  onOtpVerified: () => void;
   navigateTo: (screen: Screen) => void;
 };
 
-export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps) {
+export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }: LoginPageProps) {
   const [step, setStep] = useState('phone'); // 'phone', 'otp', 'details'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
 
-  const handlePhoneSubmit = (e: React.FormEvent) => {
+  const { auth, firestore, user: firebaseUser } = useFirebase();
+
+  useEffect(() => {
+    if (!auth) return;
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'invisible',
+      'callback': (response: any) => {
+        // reCAPTCHA solved, allow signInWithPhoneNumber.
+      }
+    });
+
+    return () => {
+      window.recaptchaVerifier.clear();
+    };
+  }, [auth]);
+
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStep('otp');
+    if (!auth) return;
+    setIsSubmitting(true);
+    try {
+      const fullPhoneNumber = `+91${phone}`;
+      const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, window.recaptchaVerifier);
+      window.confirmationResult = confirmationResult;
+      setStep('otp');
+      toast({ title: "OTP Sent", description: "Check your phone for the verification code." });
+    } catch (error: any) {
+      console.error("Error sending OTP:", error);
+      toast({ variant: 'destructive', title: "Failed to send OTP", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStep('details');
+    setIsSubmitting(true);
+    try {
+      await window.confirmationResult.confirm(otp);
+      onOtpVerified();
+      setStep('details');
+      toast({ title: "Phone number verified!" });
+    } catch (error: any) {
+      console.error("Error verifying OTP:", error);
+      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please check the code and try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDetailsSubmit = (e: React.FormEvent) => {
+  const handleDetailsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && phone) {
-      onLoginSuccess({ name, email, phone });
+    if (name && phone && firebaseUser && firestore) {
+      setIsSubmitting(true);
+      const newUser: User = { name, email, phone: `+91${phone}` };
+      try {
+        const userProfileRef = doc(firestore, "userProfiles", firebaseUser.uid);
+        
+        const userProfileData = {
+          id: firebaseUser.uid,
+          phoneNumber: newUser.phone,
+          name: newUser.name,
+          email: newUser.email,
+        };
+        
+        setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
+
+        onLoginSuccess(newUser, firebaseUser);
+      } catch (error: any) {
+         toast({ variant: 'destructive', title: "Profile creation failed", description: error.message });
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -64,8 +139,8 @@ export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-              <Button type="submit" className="w-full h-14 text-lg" disabled={phone.length !== 10}>
-                Next
+              <Button type="submit" className="w-full h-14 text-lg" disabled={phone.length !== 10 || isSubmitting}>
+                {isSubmitting ? "Sending..." : "Next"}
               </Button>
               <p className="text-xs text-muted-foreground text-center px-4">
                 By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> & <a href="#" className="underline">Privacy Policy</a>.
@@ -78,23 +153,23 @@ export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps
           <form onSubmit={handleOtpSubmit}>
             <CardHeader className="text-center">
               <CardTitle>Enter OTP</CardTitle>
-              <CardDescription>A 4-digit code was sent to +91 {phone}</CardDescription>
+              <CardDescription>A 6-digit code was sent to +91 {phone}</CardDescription>
             </CardHeader>
             <CardContent>
               <Input
                 id="otp"
                 type="text"
-                placeholder="_ _ _ _"
+                placeholder="_ _ _ _ _ _"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 className="h-14 text-center text-2xl tracking-[1em]"
-                maxLength={4}
+                maxLength={6}
                 required
               />
             </CardContent>
             <CardFooter>
-              <Button type="submit" className="w-full h-14 text-lg" disabled={otp.length !== 4}>
-                Verify
+              <Button type="submit" className="w-full h-14 text-lg" disabled={otp.length !== 6 || isSubmitting}>
+                {isSubmitting ? "Verifying..." : "Verify"}
               </Button>
             </CardFooter>
           </form>
@@ -132,8 +207,8 @@ export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps
               </div>
             </CardContent>
             <CardFooter>
-              <Button type="submit" className="w-full h-14 text-lg" disabled={!name}>
-                Complete Profile
+              <Button type="submit" className="w-full h-14 text-lg" disabled={!name || isSubmitting}>
+                {isSubmitting ? "Saving..." : "Complete Profile"}
               </Button>
             </CardFooter>
           </form>
@@ -145,8 +220,18 @@ export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <div id="recaptcha-container"></div>
       <header className="flex items-center p-2 bg-primary h-[65px] text-primary-foreground">
-        <Button variant="ghost" size="icon" onClick={() => step === 'phone' ? navigateTo('role-selection') : setStep('phone')} className="hover:bg-primary/90">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={() => {
+            if (step === 'phone') navigateTo('role-selection');
+            else if (step === 'otp') setStep('phone');
+            else if (step === 'details') setStep('otp');
+          }} 
+          className="hover:bg-primary/90"
+        >
           <ArrowLeft className="h-6 w-6" />
         </Button>
         <h1 className="text-xl font-bold ml-4">Rider Login</h1>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Screen } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useFirebase } from '@/firebase';
 
 type SettingsPageProps = {
   navigateTo: (screen: Screen) => void;
@@ -23,6 +24,7 @@ type SettingsPageProps = {
 
 export default function SettingsPage({ navigateTo, onLogout }: SettingsPageProps) {
     const { toast } = useToast();
+    const { auth } = useFirebase();
 
     const handleDummyClick = () => {
         toast({
@@ -30,6 +32,17 @@ export default function SettingsPage({ navigateTo, onLogout }: SettingsPageProps
             description: "This feature is under development."
         });
     };
+    
+    const handleLogoutClick = () => {
+      if (auth) {
+        auth.signOut().then(() => {
+          onLogout();
+          toast({ title: "Logged out successfully" });
+        }).catch((error) => {
+          toast({ variant: 'destructive', title: "Logout failed", description: error.message });
+        });
+      }
+    }
 
   const generalItems = [
     { label: 'Profile', icon: User, action: () => navigateTo('profile') },
@@ -88,7 +101,7 @@ export default function SettingsPage({ navigateTo, onLogout }: SettingsPageProps
             <CardContent className="p-2">
                 <button
                     className="flex items-center w-full p-3 text-left hover:bg-secondary rounded-md text-destructive"
-                    onClick={onLogout}
+                    onClick={handleLogoutClick}
                 >
                     <LogOut className="h-6 w-6 mr-4" />
                     <span className="flex-1 text-base font-medium">Logout</span>

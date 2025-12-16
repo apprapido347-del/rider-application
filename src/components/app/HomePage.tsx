@@ -13,6 +13,9 @@ import { Menu, User } from 'lucide-react';
 import type { Ride, Screen, Service, User as UserType } from '@/lib/types';
 import { smartDispatchCaptainMatching } from '@/ai/flows/smart-dispatch-captain-matching';
 import { useToast } from '@/hooks/use-toast';
+import { useFirebase } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
 
 type HomePageProps = {
   user: UserType | null;
@@ -30,6 +33,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   const [selectedService, setSelectedService] = useState<Service['id'] | null>(null);
   const [lastRide, setLastRide] = useState<Ride | null>(null);
   const { toast } = useToast();
+  const { firestore, user: firebaseUser } = useFirebase();
 
   const handleDestinationSelect = (pickup: string, destination: string) => {
     setPickup(pickup);
@@ -38,26 +42,50 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   };
 
   const handleBook = async (service: Service['id']) => {
+    if (!firestore || !firebaseUser) {
+        toast({ variant: "destructive", title: "Error", description: "You must be logged in to book a ride." });
+        return;
+    }
+
     setSelectedService(service);
     setStage('finding_captain');
 
     try {
-        // Dummy coordinates for Bangalore
         const riderLocation = { latitude: 12.9716, longitude: 77.5946 }; 
         const captains = [
             { captainId: 'C101', location: { latitude: 12.9720, longitude: 77.5950 }, vehicleType: service, reliabilityScore: 0.9 },
-            { captainId: 'C102', location: { latitude: 12.9710, longitude: 77.5940 }, vehicleType: service, reliabilityScore: 0.85 },
-            { captainId: 'C103', location: { latitude: 12.9700, longitude: 77.5960 }, vehicleType: service === 'Bike' ? 'Auto' : 'Bike', reliabilityScore: 0.92 },
+            { captainId: 'C102', location: { latitude: 12.9710, longitude: 77.5940 }, vehicleType: service === 'Bike' ? 'Auto' : 'Bike', reliabilityScore: 0.85 },
+            { captainId: 'C103', location: { latitude: 12.9700, longitude: 77.5960 }, vehicleType: service, reliabilityScore: 0.92 },
         ];
+
+        const availableCaptains = captains.filter(c => c.vehicleType === service);
+        
+        if (availableCaptains.length === 0) {
+            throw new Error("No captains available for this service.");
+        }
 
         const match = await smartDispatchCaptainMatching({
             riderLocation,
             serviceType: service,
-            captainsAvailable: captains.filter(c => c.vehicleType === service)
+            captainsAvailable: availableCaptains,
         });
 
+        const rideData = {
+            riderId: firebaseUser.uid,
+            captainId: match.captainId,
+            pickupLocation: pickup,
+            dropLocation: destination,
+            status: 'Pending',
+            estimatedFare: service === 'Bike' ? 75 : service === 'Auto' ? 120 : 180,
+            startTime: new Date().toISOString(),
+            paymentMethod: 'Cash', // Default
+        };
+
+        const ridesCollection = collection(firestore, "rides");
+        const docRef = await addDocumentNonBlocking(ridesCollection, rideData);
+
         const newRide: Ride = {
-            id: new Date().toISOString(),
+            id: docRef.id,
             captain: {
                 name: `Captain ${match.captainId}`,
                 vehicle: 'KA-01-AB-1234',
@@ -66,9 +94,9 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
             },
             pickup,
             destination,
-            fare: service === 'Bike' ? 75 : service === 'Auto' ? 120 : 180,
+            fare: rideData.estimatedFare,
             service,
-            date: new Date().toISOString(),
+            date: rideData.startTime,
         };
 
         setLastRide(newRide);
@@ -77,12 +105,12 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
             setStage('in_ride');
         }, 3000);
 
-    } catch (error) {
-        console.error("Captain matching failed", error);
+    } catch (error: any) {
+        console.error("Booking process failed", error);
         toast({
             variant: "destructive",
             title: "Booking Failed",
-            description: "No captains available for the selected service. Please try again.",
+            description: error.message || "Could not find a captain. Please try again.",
         });
         setStage('selecting_service');
     }
