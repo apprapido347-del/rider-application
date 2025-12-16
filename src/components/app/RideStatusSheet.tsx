@@ -1,10 +1,9 @@
 'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Phone, MessageCircle, ShieldAlert, Star } from 'lucide-react';
 import type { Ride } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 type RideStatusSheetProps = {
   ride: Ride;
@@ -13,7 +12,6 @@ type RideStatusSheetProps = {
 };
 
 export default function RideStatusSheet({ ride, onCancel, onComplete }: RideStatusSheetProps) {
-    const captainPhoto = PlaceHolderImages.find(img => img.id === 'captain-photo');
     return (
         <div className="absolute bottom-0 left-0 right-0 z-10">
             <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
@@ -32,7 +30,6 @@ export default function RideStatusSheet({ ride, onCancel, onComplete }: RideStat
                             </div>
                         </div>
                         <Avatar className="h-16 w-16">
-                            {captainPhoto && <AvatarImage src={captainPhoto.imageUrl} alt="Captain" data-ai-hint={captainPhoto.imageHint} />}
                             <AvatarFallback>{ride.captain.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                     </div>

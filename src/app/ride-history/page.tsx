@@ -1,9 +1,8 @@
 'use client';
 import Layout from '@/components/app/Layout';
 import VehicleIcon from '@/components/app/VehicleIcon';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { Ride, Screen } from '@/lib/types';
 import { Star } from 'lucide-react';
 import { format } from 'date-fns';
@@ -12,8 +11,6 @@ type RideHistoryPageProps = {
   rides: Ride[];
   navigateTo: (screen: Screen) => void;
 };
-
-const captainPhoto = PlaceHolderImages.find(img => img.id === 'captain-photo');
 
 export default function RideHistoryPage({ rides, navigateTo }: RideHistoryPageProps) {
   return (
@@ -36,7 +33,6 @@ export default function RideHistoryPage({ rides, navigateTo }: RideHistoryPagePr
                   </div>
                   <div className="flex items-center gap-3 mt-4 pt-4 border-t">
                     <Avatar>
-                        {captainPhoto && <AvatarImage src={captainPhoto.imageUrl} alt={ride.captain.name} data-ai-hint={captainPhoto.imageHint} />}
                         <AvatarFallback>{ride.captain.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>

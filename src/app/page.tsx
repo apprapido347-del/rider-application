@@ -167,7 +167,7 @@ function App() {
       case 'wallet':
         return <WalletPage navigateTo={navigateTo} />;
       case 'profile':
-        return <ProfilePage user={appUser} navigateTo={navigateTo} onUserUpdate={handleUserUpdate} onLogout={handleLogout}/>;
+        return <ProfilePage user={appUser} navigateTo={navigateTo} onUserUpdate={handleUserUpdate} onLogout={onLogout}/>;
       case 'help':
         return <HelpPage navigateTo={navigateTo} />;
       case 'safety':

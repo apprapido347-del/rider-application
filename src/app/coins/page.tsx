@@ -4,10 +4,8 @@ import Layout from '@/components/app/Layout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { Screen } from '@/lib/types';
-import { ChevronRight } from 'lucide-react';
-import Image from 'next/image';
+import { ChevronRight, Coins } from 'lucide-react';
 
 type RiderAppCoinsPageProps = {
   navigateTo: (screen: Screen) => void;
@@ -16,7 +14,6 @@ type RiderAppCoinsPageProps = {
 export default function RiderAppCoinsPage({ navigateTo }: RiderAppCoinsPageProps) {
   const [useCoins, setUseCoins] = useState(true);
   const { toast } = useToast();
-  const coinImage = PlaceHolderImages.find(p => p.id === 'rider-coin');
 
   const handleToggle = (checked: boolean) => {
     setUseCoins(checked);
@@ -32,7 +29,9 @@ export default function RiderAppCoinsPage({ navigateTo }: RiderAppCoinsPageProps
         <div className="p-4 space-y-6">
             <Card>
                 <CardContent className="p-6 text-center">
-                    {coinImage && <Image src={coinImage.imageUrl} alt="Rider App Coin" width={600} height={400} className="w-48 h-auto mx-auto" data-ai-hint={coinImage.imageHint} />}
+                    <div className="flex justify-center items-center h-40 bg-secondary rounded-lg">
+                        <Coins className="h-20 w-20 text-primary" />
+                    </div>
                     <h2 className="text-2xl font-bold mt-4">Earn Coins on Every Ride</h2>
                     <p className="text-muted-foreground mt-2">Use your coins to get discounts on your rides and other exciting rewards.</p>
                 </CardContent>

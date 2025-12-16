@@ -23,7 +23,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import type { Screen, User as UserType } from '@/lib/types';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
 
@@ -69,7 +69,6 @@ export default function SideMenu({ user, navigateTo, onLogout, children }: SideM
             onClick={() => navigateTo('profile')}
           >
              <Avatar className="h-16 w-16">
-                <AvatarImage src="https://picsum.photos/seed/user/100/100" alt={user?.name} data-ai-hint="person portrait"/>
                 <AvatarFallback>{user?.name?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div>

@@ -2,27 +2,22 @@
 import Layout from '@/components/app/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Screen } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Wallet, Tag } from 'lucide-react';
+import { Wallet, Tag, CreditCard, Landmark, Smartphone } from 'lucide-react';
+
 
 type PaymentsPageProps = {
   navigateTo: (screen: Screen) => void;
 };
 
 const upiApps = [
-    { name: 'GPay', logoId: 'gpay-logo' },
-    { name: 'PhonePe', logoId: 'phonepe-logo' },
-    { name: 'CRED', logoId: 'cred-logo' },
+    { name: 'GPay', icon: Smartphone },
+    { name: 'PhonePe', icon: Smartphone },
+    { name: 'Paytm', icon: Smartphone },
 ];
 
-const payLaterApps = [
-    { name: 'Simpl', logoId: 'simpl-logo' },
-];
 
 export default function PaymentsPage({ navigateTo }: PaymentsPageProps) {
-  const getImage = (id: string) => PlaceHolderImages.find(p => p.id === id);
 
   return (
     <Layout title="Payments" navigateTo={navigateTo}>
@@ -44,8 +39,8 @@ export default function PaymentsPage({ navigateTo }: PaymentsPageProps) {
             </div>
             <div className="flex items-center justify-between p-3 rounded-lg border">
               <div className="flex items-center gap-3">
-                <Image src="https://picsum.photos/seed/amazon/40/40" alt="Amazon Pay" width={40} height={40} />
-                <p className="font-semibold">Amazon Pay</p>
+                <Smartphone className="h-6 w-6"/>
+                <p className="font-semibold">Paytm Wallet</p>
               </div>
               <Button variant="outline" size="sm">LINK</Button>
             </div>
@@ -55,19 +50,34 @@ export default function PaymentsPage({ navigateTo }: PaymentsPageProps) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-3">
-                <Image src="https://picsum.photos/seed/upi/24/24" alt="UPI" width={24} height={24} />
+                <Landmark className="h-6 w-6 text-primary" />
                 <span>Pay by any UPI app</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-4">
             {upiApps.map(app => {
-                const logo = getImage(app.logoId);
                 return (
-                    <div key={app.name} className="flex flex-col items-center justify-center p-3 border rounded-lg gap-2">
-                        {logo && <Image src={logo.imageUrl} alt={app.name} width={80} height={30} style={{objectFit: "contain"}} data-ai-hint={logo.imageHint} />}
+                    <div key={app.name} className="flex flex-col items-center justify-center p-3 border rounded-lg gap-2 cursor-pointer hover:bg-secondary">
+                        <app.icon className="h-8 w-8" />
                     </div>
                 )
             })}
+          </CardContent>
+        </Card>
+
+         <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-3">
+              <CreditCard className="h-6 w-6 text-primary" />
+              <span>Cards</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className='space-y-3'>
+            <div className="flex items-center justify-between p-3 rounded-lg border">
+                <p className="font-semibold">**** **** **** 1234</p>
+                <p className="text-sm text-muted-foreground">VISA</p>
+             </div>
+             <Button variant="outline" className='w-full'>Add Debit/Credit Card</Button>
           </CardContent>
         </Card>
 
@@ -83,15 +93,6 @@ export default function PaymentsPage({ navigateTo }: PaymentsPageProps) {
                 <p className="font-semibold">Pay at drop</p>
                 <p className="text-sm text-muted-foreground">Cash</p>
              </div>
-            {payLaterApps.map(app => {
-                const logo = getImage(app.logoId);
-                return (
-                    <div key={app.name} className="flex items-center justify-between p-3 rounded-lg border">
-                        {logo && <Image src={logo.imageUrl} alt={app.name} width={80} height={20} style={{objectFit: "contain"}} data-ai-hint={logo.imageHint} />}
-                        <Button variant="outline" size="sm">LINK</Button>
-                    </div>
-                )
-            })}
           </CardContent>
         </Card>
       </div>

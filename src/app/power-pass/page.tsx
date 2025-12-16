@@ -2,10 +2,8 @@
 import Layout from '@/components/app/Layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { Screen } from '@/lib/types';
-import { CheckCircle } from 'lucide-react';
-import Image from 'next/image';
+import { CheckCircle, Zap } from 'lucide-react';
 
 type PowerPassPageProps = {
   navigateTo: (screen: Screen) => void;
@@ -19,14 +17,15 @@ const benefits = [
 ];
 
 export default function PowerPassPage({ navigateTo }: PowerPassPageProps) {
-  const passImage = PlaceHolderImages.find(p => p.id === 'power-pass-ticket');
   return (
     <Layout title="Power Pass" navigateTo={navigateTo}>
       <div className="p-4 space-y-6">
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
-             {passImage && <Image src={passImage.imageUrl} alt="Power Pass" width={600} height={300} className="w-full h-auto" data-ai-hint={passImage.imageHint} />}
-             <div className="p-6">
+        <Card className="overflow-hidden bg-primary/10">
+          <CardContent className="p-6">
+             <div className="flex justify-center items-center h-40">
+                <Zap className="h-24 w-24 text-primary animate-pulse"/>
+             </div>
+             <div className="text-center">
                 <h2 className="text-2xl font-bold">Unlock exclusive savings!</h2>
                 <p className="text-muted-foreground mt-2">Get the Power Pass and enjoy amazing benefits on your rides.</p>
              </div>

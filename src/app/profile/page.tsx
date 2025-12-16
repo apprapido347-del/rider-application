@@ -2,8 +2,7 @@
 import { useState, ChangeEvent } from 'react';
 import Layout from '@/components/app/Layout';
 import type { Screen, User } from '@/lib/types';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   ChevronRight,
@@ -14,7 +13,6 @@ import {
   Settings,
   Shield,
   Star,
-  User as UserIcon,
   Wallet,
   Coins,
   Award,
@@ -36,7 +34,7 @@ type ProfilePageProps = {
 };
 
 export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }: ProfilePageProps) {
-  const [profilePic, setProfilePic] = useState<string>("https://picsum.photos/seed/user/100/100");
+  const [profilePic, setProfilePic] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -88,7 +86,7 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
             />
             <label htmlFor="profile-pic-upload" className="cursor-pointer group">
               <Avatar className="h-24 w-24 border-4 border-background shadow-md">
-                <AvatarImage src={profilePic} alt={user?.name} data-ai-hint="person portrait"/>
+                {profilePic && <img src={profilePic} alt={user?.name} className="aspect-square h-full w-full" />}
                 <AvatarFallback>{user?.name?.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
               <div className="absolute bottom-1 right-1 bg-primary rounded-full p-1.5 border-2 border-background group-hover:bg-primary/90 transition-colors">

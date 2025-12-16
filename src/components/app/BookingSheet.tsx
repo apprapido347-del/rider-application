@@ -5,9 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, ChevronDown, Tag, Wallet } from 'lucide-react';
 import type { Service } from '@/lib/types';
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import VehicleIcon from './VehicleIcon';
 
 type BookingSheetProps = {
   pickup: string;
@@ -17,9 +16,9 @@ type BookingSheetProps = {
 };
 
 const serviceOptions: Service[] = [
-  { id: 'Bike', name: 'Bike', description: 'Quickest way to travel', eta: 5, fare: 75, image: PlaceHolderImages.find(img => img.id === 'service-bike')?.imageUrl || '' },
-  { id: 'Auto', name: 'Auto', description: 'Economical & spacious', eta: 7, fare: 120, image: PlaceHolderImages.find(img => img.id === 'service-auto')?.imageUrl || ''},
-  { id: 'Cab', name: 'Cab', description: 'Comfortable & private', eta: 8, fare: 180, image: PlaceHolderImages.find(img => img.id === 'service-cab')?.imageUrl || '' },
+  { id: 'Bike', name: 'Bike', description: 'Quickest way to travel', eta: 5, fare: 75 },
+  { id: 'Auto', name: 'Auto', description: 'Economical & spacious', eta: 7, fare: 120 },
+  { id: 'Cab', name: 'Cab', description: 'Comfortable & private', eta: 8, fare: 180 },
 ];
 
 export default function BookingSheet({ pickup, destination, onBack, onBook }: BookingSheetProps) {
@@ -52,9 +51,7 @@ export default function BookingSheet({ pickup, destination, onBack, onBook }: Bo
                                 className={`flex items-center p-3 gap-4 cursor-pointer transition-all ${selectedService === service.id ? 'border-primary ring-2 ring-primary' : 'border-transparent'}`}
                                 onClick={() => setSelectedService(service.id)}
                             >
-                                {service.image && (
-                                    <Image src={service.image} alt={service.name} width={80} height={60} className="rounded-md" data-ai-hint="vehicle ride" />
-                                )}
+                                <VehicleIcon service={service.id} className="h-12 w-12 p-2" />
                                 <div className="flex-1">
                                     <h3 className="font-bold text-lg">{service.name}</h3>
                                     <p className="text-sm text-muted-foreground">{service.description}, ~{service.eta} min</p>

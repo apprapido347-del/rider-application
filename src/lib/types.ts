@@ -49,5 +49,5 @@ export type Service = {
   description: string;
   eta: number;
   fare: number;
-  image: string;
+  image?: string;
 };

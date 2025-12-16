@@ -1,10 +1,8 @@
 'use client';
 import Layout from '@/components/app/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { Screen } from '@/lib/types';
-import Image from 'next/image';
-import { MessageCircle, Clock, Shield, Smile } from 'lucide-react';
+import { MessageCircle, Clock, Shield, Smile, Star } from 'lucide-react';
 
 type MyRatingPageProps = {
   navigateTo: (screen: Screen) => void;
@@ -18,15 +16,17 @@ const ratingInfo = [
 ];
 
 export default function MyRatingPage({ navigateTo }: MyRatingPageProps) {
-  const illustration = PlaceHolderImages.find(p => p.id === 'rating-illustration');
-
   return (
     <Layout title="My Rating" navigateTo={navigateTo}>
         <div className="bg-secondary/30">
             <div className="p-8 text-center">
-                {illustration && <Image src={illustration.imageUrl} alt="Rating illustration" width={200} height={200} className="w-48 h-auto mx-auto" data-ai-hint={illustration.imageHint} />}
+                <div className="inline-block relative">
+                    <Star className="h-32 w-32 text-primary" fill="hsl(var(--primary))"/>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <p className="text-primary-foreground text-4xl font-bold">4.85</p>
+                    </div>
+                </div>
                 <p className="text-muted-foreground mt-4">Your Rating</p>
-                <p className="text-5xl font-bold">4.85</p>
                 <p className="text-muted-foreground mt-1">Based on your last 50 rides</p>
             </div>
         </div>

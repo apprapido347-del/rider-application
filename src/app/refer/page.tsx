@@ -3,10 +3,8 @@ import Layout from '@/components/app/Layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { Screen } from '@/lib/types';
-import { Copy } from 'lucide-react';
-import Image from 'next/image';
+import { Copy, Gift } from 'lucide-react';
 
 type ReferPageProps = {
   navigateTo: (screen: Screen) => void;
@@ -15,7 +13,6 @@ type ReferPageProps = {
 export default function ReferPage({ navigateTo }: ReferPageProps) {
   const referralCode = 'RIDER123';
   const { toast } = useToast();
-  const illustration = PlaceHolderImages.find(p => p.id === 'refer-earn-illustration');
 
   const handleCopy = () => {
     if(navigator.clipboard) {
@@ -29,7 +26,9 @@ export default function ReferPage({ navigateTo }: ReferPageProps) {
       <div className="p-4 space-y-6">
         <Card className="text-center overflow-hidden">
             <CardContent className="p-6">
-                {illustration && <Image src={illustration.imageUrl} alt="Refer and Earn" width={400} height={300} className="w-full h-auto rounded-lg" data-ai-hint={illustration.imageHint} />}
+                <div className="flex justify-center items-center h-40 bg-secondary rounded-lg">
+                    <Gift className="h-20 w-20 text-primary" />
+                </div>
                 <h2 className="text-2xl font-bold mt-4">Refer friends, get rewards</h2>
                 <p className="text-muted-foreground mt-2">Share your code with friends. They get a discount, and you get rewards when they take their first ride!</p>
             </CardContent>
