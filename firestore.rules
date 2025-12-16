@@ -1,0 +1,173 @@
+/**
+ * This ruleset enforces a multi-tiered security model for a ride-sharing application,
+ * catering to three distinct roles: Riders, Captains, and Admins.
+ *
+ * Core Philosophy:
+ * The security model is built on the principle of least privilege. Data access is
+ * strictly controlled based on user identity and role.
+ * - Riders and Captains have ownership-based access to their own profile data.
+ * - Ride documents are shared resources, accessible only to the participating rider,
+ *   the assigned captain, and system administrators.
+ * - Administrative privileges are granted based on the existence of a user's UID
+ *   in a dedicated 'adminPanel' collection, enabling broad read-only access for oversight.
+ *
+ * Data Structure:
+ * The data is organized into four distinct top-level collections:
+ * - `/userProfiles/{userId}`: Stores public profiles for riders.
+ * - `/captainProfiles/{captainId}`: Stores public profiles for captains.
+ * - `/rides/{rideId}`: Contains transactional data for each ride, with denormalized
+ *   `riderId` and `captainId` fields to facilitate efficient and secure access checks.
+ * - `/adminPanel/{adminId}`: A locked-down collection where the existence of a
+ *   document grants a user administrative rights.
+ *
+ * Key Security Decisions:
+ * - Admin Role Management: The `/adminPanel` collection is read-only from the client-side.
+ *   This is a critical security measure to prevent any user, including other admins,
+ *   from escalating privileges via the client API. Admin roles must be managed
+ *   exclusively through a trusted server environment (e.g., Cloud Functions with Admin SDK).
+ * - No User Listing: To protect user privacy, non-administrative users are prohibited
+ *   from listing documents in the `userProfiles` or `captainProfiles` collections.
+ * - Ride Access: Access to a specific ride is tightly controlled and granted only to
+ *   the rider who booked it, the captain who is driving it, or an admin.
+ * - Write Operation Safety: All write operations (`create`, `update`, `delete`) for
+ *   Admins are disabled by default to prevent accidental data modification from the
+ *   admin panel. Data manipulation should occur through secure, server-side logic.
+ *
+ * Denormalization for Authorization:
+ * The `/rides/{rideId}` documents contain `riderId` and `captainId` fields. This
+ * denormalization is intentional and critical. It allows security rules to authorize
+ * access by checking fields directly on the requested document, avoiding slow,
+ * costly, and sometimes impossible `get()` calls to other collections.
+ *
+ * Structural Segregation:
+ * Each top-level collection serves a unique purpose and has a uniform security posture,
+ * making the rules easier to write, understand, and secure. For instance, all documents
+ * in `/userProfiles` follow the same ownership pattern. This clear separation is
+ * more secure and performant than mixing different data types in a single collection.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the ownership model.
+     * @param userId The UID to check against the authenticated user.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the requested document currently exists in Firestore.
+     * Crucial for preventing modifications to non-existent data.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Checks if the user has administrative privileges.
+     * Access is granted if a document with the user's UID exists in the adminPanel collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/adminPanel/$(request.auth.uid));
+    }
+    
+    /**
+     * Checks if the user is a participant (rider or captain) of the given ride document.
+     * @param ride The ride document data.
+     */
+    function isRideParticipant(ride) {
+      return request.auth.uid == ride.riderId || request.auth.uid == ride.captainId;
+    }
+
+    // --------------------------------------------------------------------
+    // User Profiles
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Users can create and manage their own profile. Admins can view profiles for support purposes.
+     * @path /userProfiles/{userId}
+     * @allow (create) An authenticated user (auth.uid: 'user123') creates their own profile at `/userProfiles/user123`.
+     * @deny (update) A user (auth.uid: 'user123') tries to update someone else's profile at `/userProfiles/user456`.
+     * @principle Restricts access to a user's own data tree and enforces self-creation.
+     */
+    match /userProfiles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && isExistingDoc();
+    }
+
+    // --------------------------------------------------------------------
+    // Captain Profiles
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Captains can create and manage their own profile. Admins can view profiles for verification and support.
+     * @path /captainProfiles/{captainId}
+     * @allow (get) The captain (auth.uid: 'captain123') reads their own profile at `/captainProfiles/captain123`.
+     * @deny (list) A regular user or another captain tries to list all captain profiles.
+     * @principle Restricts access to a user's own data tree and enforces self-creation.
+     */
+    match /captainProfiles/{captainId} {
+      allow get: if isOwner(captainId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(captainId) && request.resource.data.id == captainId;
+      allow update: if isOwner(captainId) && isExistingDoc() && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(captainId) && isExistingDoc();
+    }
+
+    // --------------------------------------------------------------------
+    // Rides
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Access to a ride is restricted to its participants (rider and captain) and admins.
+     * @path /rides/{rideId}
+     * @allow (get) The rider of a ride (auth.uid: 'user123') reads the ride document where `resource.data.riderId` is 'user123'.
+     * @deny (get) A random user (auth.uid: 'user456') tries to read a ride document they are not part of.
+     * @principle Enforces Shared Access for a closed set of collaborators (rider, captain) and admins.
+     */
+    match /rides/{rideId} {
+      allow get: if (isExistingDoc() && isRideParticipant(resource.data)) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.riderId == request.auth.uid;
+      allow update: if isExistingDoc() && isRideParticipant(resource.data) && request.resource.data.riderId == resource.data.riderId && (resource.data.captainId == null || request.resource.data.captainId == resource.data.captainId);
+      allow delete: if isExistingDoc() && isRideParticipant(resource.data);
+    }
+
+    // --------------------------------------------------------------------
+    // Admin Panel
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Defines which users are administrators. This collection is locked down to prevent privilege escalation from clients.
+     * @path /adminPanel/{adminId}
+     * @allow (get) An admin (auth.uid: 'admin123') checks for the existence of another admin's record.
+     * @deny (create, update, delete) Any user, including other admins, attempts to modify this collection from a client.
+     * @principle Implements Existence-Based Access Control (DBAC). Management must be done server-side.
+     */
+    match /adminPanel/{adminId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+  }
+}
