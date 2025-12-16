@@ -2,6 +2,7 @@ export type Screen =
   | 'splash'
   | 'role-selection'
   | 'login'
+  | 'captain-login'
   | 'permissions'
   | 'home'
   | 'ride-history'

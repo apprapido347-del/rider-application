@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import SplashScreen from '@/components/app/SplashScreen';
 import RoleSelectionPage from '@/components/app/RoleSelectionPage';
 import LoginPage from '@/components/app/LoginPage';
+import CaptainLoginPage from '@/components/app/CaptainLoginPage';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
 import RideHistoryPage from '@/app/ride-history/page';
@@ -58,9 +59,12 @@ export default function AppController() {
   }, []);
 
   const handleRoleSelection = useCallback((role: 'rider' | 'captain' | 'admin') => {
-    // For now, all roles go to the same login page.
-    // This can be expanded later.
-    setCurrentScreen('login');
+    if (role === 'captain') {
+      setCurrentScreen('captain-login');
+    } else {
+      // Rider and Admin go to the same login for now
+      setCurrentScreen('login');
+    }
   }, []);
 
   const handleLoginSuccess = useCallback((loggedInUser: User) => {
@@ -128,6 +132,8 @@ export default function AppController() {
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
       case 'login':
         return <LoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} />;
+      case 'captain-login':
+        return <CaptainLoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
