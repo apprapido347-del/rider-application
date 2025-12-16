@@ -22,8 +22,10 @@ import {
   Bell,
   CreditCard,
   MessageSquareQuote,
+  Trash2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
 type ProfilePageProps = {
   user: User | null;
@@ -49,15 +51,22 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
     }
   };
 
-  const menuItems = [
+  const accountItems = [
     { label: 'My Rides', icon: History, screen: 'ride-history' as Screen },
     { label: 'My Rating', icon: Star, screen: 'my-rating' as Screen },
     { label: 'Payments', icon: CreditCard, screen: 'payments' as Screen },
-    { label: 'My Rewards', icon: Award, screen: 'rewards' as Screen },
-    { label: 'RIDER APP Coins', icon: Coins, screen: 'coins' as Screen },
-    { label: 'Power Pass', icon: Power, screen: 'power-pass' as Screen },
+    { label: 'Wallet', icon: Wallet, screen: 'wallet' as Screen },
+  ];
+  
+  const offersItems = [
+      { label: 'My Rewards', icon: Award, screen: 'rewards' as Screen },
+      { label: 'RIDER APP Coins', icon: Coins, screen: 'coins' as Screen },
+      { label: 'Power Pass', icon: Power, screen: 'power-pass' as Screen },
+      { label: 'Refer and Earn', icon: Gift, screen: 'refer' as Screen },
+  ];
+
+  const supportItems = [
     { label: 'Notifications', icon: Bell, screen: 'notifications' as Screen },
-    { label: 'Refer and Earn', icon: Gift, screen: 'refer' as Screen },
     { label: 'Safety', icon: Shield, screen: 'safety' as Screen },
     { label: 'Help', icon: HelpCircle, screen: 'help' as Screen },
     { label: 'Claims', icon: MessageSquareQuote, screen: 'claims' as Screen },
@@ -65,47 +74,53 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
   ];
 
   return (
-    <Layout title="Profile" navigateTo={navigateTo}>
+    <Layout title="My Account" navigateTo={navigateTo}>
       <div className="p-4 space-y-6">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              id="profile-pic-upload"
+              onChange={handleImageUpload}
+            />
+            <label htmlFor="profile-pic-upload" className="cursor-pointer group">
+              <Avatar className="h-24 w-24 border-4 border-background shadow-md">
+                <AvatarImage src={profilePic} alt={user?.name} data-ai-hint="person portrait"/>
+                <AvatarFallback>{user?.name?.charAt(0) || 'U'}</AvatarFallback>
+              </Avatar>
+              <div className="absolute bottom-1 right-1 bg-primary rounded-full p-1.5 border-2 border-background group-hover:bg-primary/90 transition-colors">
+                <UserIcon className="h-4 w-4 text-primary-foreground" />
+              </div>
+            </label>
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold">{user?.name}</h2>
+            <p className="text-muted-foreground">{user?.phone}</p>
+          </div>
+        </div>
+
         <Card>
-          <CardContent className="flex items-center gap-4 p-4">
-            <div className="relative">
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                id="profile-pic-upload"
-                onChange={handleImageUpload}
-              />
-              <label htmlFor="profile-pic-upload" className="cursor-pointer">
-                <Avatar className="h-20 w-20">
-                  <AvatarImage src={profilePic} alt={user?.name} data-ai-hint="person portrait"/>
-                  <AvatarFallback>{user?.name?.charAt(0) || 'U'}</AvatarFallback>
-                </Avatar>
-                <div className="absolute bottom-0 right-0 bg-primary rounded-full p-1 border-2 border-background">
-                  <UserIcon className="h-4 w-4 text-primary-foreground" />
-                </div>
-              </label>
-            </div>
-            <div>
-              <h2 className="text-xl font-bold">{user?.name}</h2>
-              <p className="text-muted-foreground">{user?.phone}</p>
-            </div>
+          <CardContent className="p-2">
+            {accountItems.map((item, index) => (
+              <MenuItem key={index} item={item} navigateTo={navigateTo} />
+            ))}
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="p-2">
-            {menuItems.map((item, index) => (
-              <button
-                key={index}
-                className="flex items-center w-full p-3 text-left hover:bg-secondary rounded-md"
-                onClick={() => navigateTo(item.screen)}
-              >
-                <item.icon className="h-6 w-6 mr-4 text-muted-foreground" />
-                <span className="flex-1 text-base font-medium">{item.label}</span>
-                <ChevronRight className="h-5 w-5 text-muted-foreground" />
-              </button>
+            {offersItems.map((item, index) => (
+              <MenuItem key={index} item={item} navigateTo={navigateTo} />
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-2">
+            {supportItems.map((item, index) => (
+              <MenuItem key={index} item={item} navigateTo={navigateTo} />
             ))}
           </CardContent>
         </Card>
@@ -113,8 +128,13 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
         <Card>
            <CardContent className="p-2">
              <button className="flex items-center w-full p-3 text-left hover:bg-secondary rounded-md text-destructive" onClick={onLogout}>
-                <LogOut className="h-6 w-6 mr-4" />
+                <LogOut className="h-5 w-5 mr-4" />
                 <span className="flex-1 text-base font-medium">Logout</span>
+              </button>
+             <Separator />
+              <button className="flex items-center w-full p-3 text-left hover:bg-secondary rounded-md text-destructive/70" onClick={() => toast({title: "This action is permanent and cannot be undone."})}>
+                <Trash2 className="h-5 w-5 mr-4" />
+                <span className="flex-1 text-base font-medium">Delete Account</span>
               </button>
            </CardContent>
         </Card>
@@ -122,3 +142,15 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
     </Layout>
   );
 }
+
+
+const MenuItem = ({ item, navigateTo }: { item: { label: string, icon: React.ElementType, screen: Screen }, navigateTo: (screen: Screen) => void }) => (
+    <button
+        className="flex items-center w-full p-3 text-left hover:bg-secondary rounded-md"
+        onClick={() => navigateTo(item.screen)}
+    >
+        <item.icon className="h-6 w-6 mr-4 text-primary" />
+        <span className="flex-1 text-base font-medium">{item.label}</span>
+        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+    </button>
+);
