@@ -127,7 +127,7 @@ export default function AppController() {
       case 'role-selection':
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
       case 'login':
-        return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+        return <LoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
@@ -137,7 +137,7 @@ export default function AppController() {
       case 'wallet':
         return <WalletPage navigateTo={navigateTo} />;
       case 'profile':
-        return <ProfilePage user={user} navigateTo={navigateTo} onUserUpdate={handleUserUpdate} onLogout={handleLogout}/>;
+        return <ProfilePage user={user} navigateTo={navigateTo} onUserUpdate={handleUserUpdate} onLogout={onLogout}/>;
       case 'help':
         return <HelpPage navigateTo={navigateTo} />;
       case 'safety':

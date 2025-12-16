@@ -5,15 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import type { User } from '@/lib/types';
-import { Separator } from '../ui/separator';
-import { Chrome, Facebook } from 'lucide-react';
+import type { User, Screen } from '@/lib/types';
+import { ArrowLeft } from 'lucide-react';
 
 type LoginPageProps = {
   onLoginSuccess: (user: User) => void;
+  navigateTo: (screen: Screen) => void;
 };
 
-export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
+export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps) {
   const [step, setStep] = useState('phone'); // 'phone', 'otp', 'details'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -22,13 +22,11 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate sending OTP
     setStep('otp');
   };
 
   const handleOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate OTP verification
     setStep('details');
   };
 
@@ -44,20 +42,21 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       case 'phone':
         return (
           <form onSubmit={handlePhoneSubmit}>
-            <CardHeader>
-              <CardTitle>Enter your mobile number</CardTitle>
-              <CardDescription>We will send you a confirmation code</CardDescription>
+            <CardHeader className="text-center">
+              <CardTitle>Get started</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-foreground">+91</span>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center p-3 h-14 border rounded-md bg-secondary">
+                  <span className="text-base">+91</span>
+                </div>
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder="Your phone number"
+                  placeholder="Enter Mobile Number"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="pl-12 h-14 text-lg"
+                  className="h-14 text-lg"
                   required
                   pattern="\d{10}"
                   title="Please enter a 10-digit phone number"
@@ -68,28 +67,18 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <Button type="submit" className="w-full h-14 text-lg" disabled={phone.length !== 10}>
                 Next
               </Button>
-              <div className="flex items-center w-full">
-                <Separator className="flex-1" />
-                <span className="px-4 text-muted-foreground text-sm">or</span>
-                <Separator className="flex-1" />
-              </div>
-              <div className="flex gap-4 w-full">
-                <Button variant="outline" className="w-full h-14 text-lg">
-                    <Chrome className="mr-2 h-5 w-5"/> Google
-                </Button>
-                <Button variant="outline" className="w-full h-14 text-lg">
-                    <Facebook className="mr-2 h-5 w-5"/> Facebook
-                </Button>
-              </div>
+              <p className="text-xs text-muted-foreground text-center px-4">
+                By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> & <a href="#" className="underline">Privacy Policy</a>.
+              </p>
             </CardFooter>
           </form>
         );
       case 'otp':
         return (
           <form onSubmit={handleOtpSubmit}>
-            <CardHeader>
+            <CardHeader className="text-center">
               <CardTitle>Enter OTP</CardTitle>
-              <CardDescription>A 4-digit code was sent to {phone}</CardDescription>
+              <CardDescription>A 4-digit code was sent to +91 {phone}</CardDescription>
             </CardHeader>
             <CardContent>
               <Input
@@ -113,7 +102,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       case 'details':
         return (
           <form onSubmit={handleDetailsSubmit}>
-            <CardHeader>
+            <CardHeader className="text-center">
               <CardTitle>Almost there!</CardTitle>
               <CardDescription>Let's get you set up.</CardDescription>
             </CardHeader>
@@ -155,13 +144,18 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-end bg-background">
-      <div className="flex-grow flex items-center justify-center">
-         {/* Placeholder for a larger logo or illustration if desired */}
+    <div className="min-h-screen flex flex-col bg-background">
+      <header className="flex items-center p-2 bg-primary h-[65px] text-primary-foreground">
+        <Button variant="ghost" size="icon" onClick={() => step === 'phone' ? navigateTo('role-selection') : setStep('phone')} className="hover:bg-primary/90">
+          <ArrowLeft className="h-6 w-6" />
+        </Button>
+        <h1 className="text-xl font-bold ml-4">Rider Login</h1>
+      </header>
+      <div className="flex-grow flex items-center justify-center p-4">
+         <Card className="w-full max-w-md border-none shadow-none">
+            {renderStep()}
+        </Card>
       </div>
-      <Card className="rounded-t-2xl rounded-b-none border-none shadow-2xl">
-        {renderStep()}
-      </Card>
     </div>
   );
 }
