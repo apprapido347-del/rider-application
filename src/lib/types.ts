@@ -20,7 +20,8 @@ export type Screen =
   | 'claims'
   | 'my-rating'
   | 'otp-verified'
-  | 'details';
+  | 'details'
+  | 'captain-dashboard';
 
 export type User = {
   phone: string;

@@ -21,6 +21,7 @@ import PaymentsPage from '@/app/payments/page';
 import ClaimsPage from '@/app/claims/page';
 import SettingsPage from '@/app/settings/page';
 import MyRatingPage from '@/app/my-rating/page';
+import CaptainDashboardPage from '@/app/captain-dashboard/page';
 
 import type { User, Ride, Screen } from '@/lib/types';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -30,6 +31,7 @@ function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('splash');
   const [appUser, setAppUser] = useState<User | null>(null);
   const [rideHistory, setRideHistory] = useState<Ride[]>([]);
+  const [userRole, setUserRole] = useState<'rider' | 'captain' | 'admin' | null>(null);
 
   const { user: firebaseUser, isUserLoading } = useUser();
 
@@ -43,17 +45,20 @@ function App() {
         if (firebaseUser) {
            // If user is logged in via Firebase, try to load app user data
            let storedUser = null;
+           let storedRole = null;
            if(typeof window !== "undefined") {
               try {
                 storedUser = localStorage.getItem('rider-app-user');
+                storedRole = localStorage.getItem('rider-app-role') as 'rider' | 'captain' | 'admin' | null;
               } catch(e) { console.error(e) }
            }
-           if (storedUser) {
+           if (storedUser && storedRole) {
              setAppUser(JSON.parse(storedUser));
-             setCurrentScreen('home');
+             setUserRole(storedRole);
+             setCurrentScreen(storedRole === 'captain' ? 'captain-dashboard' : 'home');
            } else {
              // This case might happen if local storage is cleared but Firebase session persists
-             setCurrentScreen('login'); 
+             setCurrentScreen('role-selection'); 
            }
         } else {
           setCurrentScreen('role-selection');
@@ -66,8 +71,6 @@ function App() {
   
   useEffect(() => {
     if (firebaseUser && !appUser) {
-       // If we have a firebase user but no app user profile,
-       // it means they've just completed OTP and need to enter details.
        if(currentScreen === 'otp-verified') {
          setCurrentScreen('details');
        }
@@ -76,6 +79,10 @@ function App() {
 
 
   const handleRoleSelection = useCallback((role: 'rider' | 'captain' | 'admin') => {
+    setUserRole(role);
+    if(typeof window !== "undefined") {
+      localStorage.setItem('rider-app-role', role);
+    }
     if (role === 'captain') {
       setCurrentScreen('captain-login');
     } else {
@@ -96,8 +103,12 @@ function App() {
           console.error("Failed to write to localStorage", e);
         }
      }
-    setCurrentScreen('permissions');
-  }, []);
+    if (userRole === 'captain') {
+      setCurrentScreen('captain-dashboard');
+    } else {
+      setCurrentScreen('permissions');
+    }
+  }, [userRole]);
 
   const handlePermissionsGranted = useCallback(() => {
     setCurrentScreen('home');
@@ -116,19 +127,19 @@ function App() {
   }, [rideHistory]);
   
   const onLogout = useCallback(() => {
-    // Firebase logout will be handled by the Settings page directly.
-    // The onAuthStateChanged listener will then clear the user state.
     if (typeof window !== "undefined") {
         try {
           localStorage.removeItem('rider-app-user');
           localStorage.removeItem('rider-app-ride-history');
+          localStorage.removeItem('rider-app-role');
         } catch (e) {
           console.error("Failed to remove from localStorage", e);
         }
     }
     setAppUser(null);
     setRideHistory([]);
-    setCurrentScreen('login');
+    setUserRole(null);
+    setCurrentScreen('role-selection');
   }, []);
 
   const handleUserUpdate = useCallback((updatedUser: User) => {
@@ -162,6 +173,8 @@ function App() {
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
         return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
+      case 'captain-dashboard':
+        return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
       case 'ride-history':
         return <RideHistoryPage navigateTo={navigateTo} rides={rideHistory} />;
       case 'wallet':
@@ -192,6 +205,9 @@ function App() {
         return <MyRatingPage navigateTo={navigateTo} />;
       default:
          if (firebaseUser) {
+          if (userRole === 'captain') {
+            return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
+          }
           return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
         }
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
