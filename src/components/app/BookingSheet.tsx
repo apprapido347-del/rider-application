@@ -48,7 +48,7 @@ export default function BookingSheet({ pickup, destination, onBack, onBook }: Bo
                         {serviceOptions.map(service => (
                             <Card
                                 key={service.id}
-                                className={`flex items-center p-3 gap-4 cursor-pointer transition-all ${selectedService === service.id ? 'border-primary ring-2 ring-primary' : 'border-transparent'}`}
+                                className={`flex items-center p-3 gap-4 cursor-pointer transition-all ${selectedService === service.id ? 'border-primary ring-2 ring-primary' : 'border'}`}
                                 onClick={() => setSelectedService(service.id)}
                             >
                                 <VehicleIcon service={service.id} className="h-12 w-12 p-2" />
@@ -61,14 +61,16 @@ export default function BookingSheet({ pickup, destination, onBack, onBook }: Bo
                         ))}
                     </div>
                 </ScrollArea>
-                <div className="p-4 border-t space-y-4 bg-secondary/30">
-                    <div className="flex justify-between gap-4">
-                        <Button variant="outline" className="flex-1 h-12 bg-background">
-                            <Wallet className="mr-2 h-5 w-5" />
-                            <span>Cash</span>
-                            <ChevronDown className="ml-auto h-4 w-4" />
+                <div className="p-4 border-t space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                        <Button variant="outline" className="h-12 justify-between">
+                            <div className="flex items-center gap-2">
+                                <Wallet className="h-5 w-5 text-muted-foreground" />
+                                <span>Cash</span>
+                            </div>
+                            <ChevronDown className="h-4 w-4" />
                         </Button>
-                        <Button variant="outline" className="flex-1 h-12 bg-background">
+                        <Button variant="outline" className="h-12">
                            <Tag className="mr-2 h-5 w-5" />
                            <span>Offers</span>
                         </Button>
