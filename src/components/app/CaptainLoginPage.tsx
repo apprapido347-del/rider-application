@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import type { User, Screen } from '@/lib/types';
 import { ArrowLeft, Shield } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser } from 'firebase/auth';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser, signInAnonymously } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { doc } from 'firebase/firestore';
@@ -106,6 +106,34 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: Captain
       setIsSubmitting(false);
     }
   };
+  
+  const handleGuestLogin = async () => {
+    if (!auth) return;
+    setIsSubmitting(true);
+    try {
+      const userCredential = await signInAnonymously(auth);
+      const guestUser: User = { name: 'Guest Captain', email: '', phone: '' };
+
+      if (firestore) {
+        const captainProfileRef = doc(firestore, "captainProfiles", userCredential.user.uid);
+        const captainProfileData = {
+          id: userCredential.user.uid,
+          name: 'Guest Captain',
+          vehicleType: 'Bike', // Default vehicle type for guest
+        };
+        setDocumentNonBlocking(captainProfileRef, captainProfileData, { merge: true });
+      }
+
+      onLoginSuccess(guestUser, userCredential.user);
+
+    } catch (error: any) {
+      console.error("Error with guest login:", error);
+      toast({ variant: 'destructive', title: "Guest login failed", description: "Please try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
 
   const renderPhoneStep = () => (
      <form onSubmit={handlePhoneSubmit}>
@@ -140,7 +168,18 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: Captain
         </CardContent>
         <CardFooter className="flex flex-col gap-4 p-6">
             <Button type="submit" className="w-full h-12 text-base" disabled={phone.length !== 10 || isSubmitting}>
-                {isSubmitting ? "Sending OTP..." : "Send OTP"}
+                {isSubmitting && step === 'phone' ? "Sending OTP..." : "Send OTP"}
+            </Button>
+             <div className="relative w-full flex items-center justify-center my-2">
+              <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t"></span>
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
+            <Button variant="outline" className="w-full h-12 text-base" onClick={handleGuestLogin} disabled={isSubmitting}>
+              {isSubmitting ? "Logging in..." : "Continue as Guest"}
             </Button>
             <p className="text-xs text-muted-foreground text-center px-4 pt-2">
                 By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> & <a href="#" className="underline">Privacy Policy</a>.
