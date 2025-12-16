@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Bell, LogOut, Shield, Wallet } from 'lucide-react';
+import { LogOut, Shield, Wallet } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase } from '@/firebase';
+import Map from '@/components/app/Map';
 
 type CaptainDashboardPageProps = {
     captain: User | null;
@@ -64,43 +65,41 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
     };
 
     return (
-        <div className="min-h-screen bg-slate-900 text-white flex flex-col">
-            <header className="flex items-center justify-between p-4 border-b border-slate-700">
-                <div className="flex items-center gap-3">
+        <div className="h-screen w-screen relative overflow-hidden bg-background flex flex-col">
+            <Map stage={isOnline ? 'idle' : 'searching'} />
+
+            <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-start">
+                <Card className="flex items-center gap-3 p-2">
                     <Avatar>
                         <AvatarFallback>{captain?.name?.charAt(0) || 'C'}</AvatarFallback>
                     </Avatar>
                     <div>
                         <p className="font-semibold">{captain?.name}</p>
-                        <div className="flex items-center gap-2 text-sm">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-green-500' : 'bg-red-500'}`}></span>
                             <span>{isOnline ? 'Online' : 'Offline'}</span>
                         </div>
                     </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Switch checked={isOnline} onCheckedChange={handleOnlineToggle} id="online-switch" />
-                    <label htmlFor="online-switch" className="text-sm font-medium cursor-pointer">
-                        Go Online
-                    </label>
-                </div>
+                </Card>
+                <Card className="p-2">
+                    <div className="flex items-center gap-2">
+                        <Switch checked={isOnline} onCheckedChange={handleOnlineToggle} id="online-switch" />
+                        <label htmlFor="online-switch" className="text-sm font-medium cursor-pointer">
+                            Go Online
+                        </label>
+                    </div>
+                </Card>
             </header>
 
-            <main className="flex-1 p-4 flex flex-col items-center justify-center text-center">
-                {isOnline ? (
-                    <div>
-                        <Bell className="h-16 w-16 mx-auto text-slate-500" />
-                        <h2 className="text-2xl font-bold mt-4">You're Online</h2>
-                        <p className="text-slate-400">Waiting for rides...</p>
-                    </div>
-                ) : (
-                    <div>
-                        <Bell className="h-16 w-16 mx-auto text-slate-600" />
+            {!isOnline && (
+                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
+                    <Card className="text-center p-6">
                         <h2 className="text-2xl font-bold mt-4">You're Offline</h2>
                         <p className="text-slate-400">Go online to start receiving ride requests.</p>
-                    </div>
-                )}
-            </main>
+                    </Card>
+                </div>
+            )}
+            
 
             {isOnline && showRequest && (
                 <div className="absolute inset-0 bg-black/70 z-10 flex items-end">
@@ -123,7 +122,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
                 </div>
             )}
             
-            <footer className="grid grid-cols-3 gap-2 p-2 border-t border-slate-700 sticky bottom-0 bg-slate-900">
+            <footer className="absolute bottom-0 left-0 right-0 grid grid-cols-3 gap-2 p-2 bg-slate-900 border-t border-slate-700">
                 <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white">
                     <Wallet className="h-6 w-6"/>
                     <span className="text-xs">Earnings</span>
