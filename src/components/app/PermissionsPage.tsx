@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bell, Check, MapPin } from 'lucide-react';
+import { Bell, Check, MapPin, Gift } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 type PermissionsPageProps = {
@@ -12,6 +12,7 @@ type PermissionsPageProps = {
 export default function PermissionsPage({ onPermissionsGranted }: PermissionsPageProps) {
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [rewardVisible, setRewardVisible] = useState(false);
   const { toast } = useToast();
 
   const handleEnableLocation = async () => {
@@ -20,6 +21,7 @@ export default function PermissionsPage({ onPermissionsGranted }: PermissionsPag
         () => {
           setLocationEnabled(true);
           toast({ title: "Location access granted", description: "You can now book rides." });
+          if(notificationsEnabled) setRewardVisible(true);
         },
         () => {
           toast({ variant: 'destructive', title: "Location access denied", description: "Please enable location in your browser settings to use this app." });
@@ -36,6 +38,7 @@ export default function PermissionsPage({ onPermissionsGranted }: PermissionsPag
       if (permission === 'granted') {
         setNotificationsEnabled(true);
         toast({ title: "Notifications enabled", description: "You'll receive updates about your rides." });
+        if(locationEnabled) setRewardVisible(true);
       } else {
         toast({ variant: 'destructive', title: "Notification access denied", description: "You can enable notifications later in your browser settings." });
       }
@@ -87,6 +90,17 @@ export default function PermissionsPage({ onPermissionsGranted }: PermissionsPag
               </Button>
             </div>
           </div>
+
+          {rewardVisible && (
+            <div className="flex items-center space-x-4 p-4 bg-green-100 dark:bg-green-900/30 rounded-lg border border-green-200 dark:border-green-800">
+              <Gift className="h-8 w-8 text-green-600 dark:text-green-400" />
+              <div>
+                <h3 className="font-semibold text-green-800 dark:text-green-200">Congratulations!</h3>
+                <p className="text-sm text-green-700 dark:text-green-300">You've unlocked a free ride for enabling all permissions!</p>
+              </div>
+            </div>
+          )}
+
           <Button
             className="w-full h-14 text-lg mt-6"
             onClick={onPermissionsGranted}
