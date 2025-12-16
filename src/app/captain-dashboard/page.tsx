@@ -33,12 +33,12 @@ const mockRideRequest = {
 
 const safetyFeatures = [
     {
-        icon: CheckCircle,
+        icon: Shield,
         title: "Share your ride",
         description: "Let your loved ones track your ride in real-time for peace of mind."
     },
     {
-        icon: Shield,
+        icon: CheckCircle,
         title: "Emergency SOS",
         description: "Tap the SOS button anytime during your ride to get emergency assistance."
     },
@@ -49,10 +49,12 @@ const safetyFeatures = [
     }
 ];
 
+type SheetContent = 'earnings' | 'safety' | null;
 
 export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashboardPageProps) {
     const [isOnline, setIsOnline] = useState(false);
     const [showRequest, setShowRequest] = useState(false);
+    const [activeSheet, setActiveSheet] = useState<SheetContent>(null);
     const { toast } = useToast();
     const { auth } = useFirebase();
 
@@ -88,9 +90,17 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
         toast({ variant: "destructive", title: "Ride Declined" });
         setShowRequest(false);
     };
+    
+    const openSheet = (content: SheetContent) => {
+        setActiveSheet(content);
+    }
+    
+    const closeSheet = () => {
+        setActiveSheet(null);
+    }
 
     return (
-        <Sheet>
+        <Sheet open={!!activeSheet} onOpenChange={(isOpen) => !isOpen && closeSheet()}>
             <div className="h-screen w-screen relative overflow-hidden bg-background flex flex-col">
                 <Map stage={isOnline ? 'idle' : 'searching'} />
 
@@ -149,84 +159,65 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
                 )}
                 
                 <footer className="absolute bottom-0 left-0 right-0 grid grid-cols-3 gap-2 p-2 bg-slate-900 border-t border-slate-700">
-                    <SheetTrigger asChild>
-                        <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" id="earnings-trigger">
-                            <Wallet className="h-6 w-6"/>
-                            <span className="text-xs">Earnings</span>
-                        </Button>
-                    </SheetTrigger>
-                    <SheetTrigger asChild>
-                        <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" id="safety-trigger">
-                            <Shield className="h-6 w-6"/>
-                            <span className="text-xs">Safety</span>
-                        </Button>
-                    </SheetTrigger>
+                    <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={() => openSheet('earnings')}>
+                        <Wallet className="h-6 w-6"/>
+                        <span className="text-xs">Earnings</span>
+                    </Button>
+                     <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={() => openSheet('safety')}>
+                        <Shield className="h-6 w-6"/>
+                        <span className="text-xs">Safety</span>
+                    </Button>
                     <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={handleLogoutClick}>
                         <LogOut className="h-6 w-6"/>
                         <span className="text-xs">Logout</span>
                     </Button>
                 </footer>
             </div>
-            
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `
-                  document.getElementById('earnings-trigger')?.addEventListener('click', () => {
-                    document.getElementById('safety-sheet-content')?.classList.add('hidden');
-                    document.getElementById('earnings-sheet-content')?.classList.remove('hidden');
-                    document.querySelector('[data-radix-dialog-overlay]')?.setAttribute('data-state', 'open');
-                    document.querySelector('[data-radix-dialog-content-wrapper]')?.setAttribute('data-state', 'open');
-                  });
-                  document.getElementById('safety-trigger')?.addEventListener('click', () => {
-                    document.getElementById('earnings-sheet-content')?.classList.add('hidden');
-                    document.getElementById('safety-sheet-content')?.classList.remove('hidden');
-                    document.querySelector('[data-radix-dialog-overlay]')?.setAttribute('data-state', 'open');
-                    document.querySelector('[data-radix-dialog-content-wrapper]')?.setAttribute('data-state', 'open');
-                  });
-                `,
-              }}
-            />
 
             <SheetContent side="bottom" className="rounded-t-2xl">
-                <div id="earnings-sheet-content">
-                    <SheetHeader>
-                        <SheetTitle>Today's Earnings</SheetTitle>
-                    </SheetHeader>
-                    <div className="py-4">
-                        <Card className="bg-primary text-primary-foreground text-center p-6">
-                            <p className="text-sm">Total Earnings</p>
-                            <p className="text-4xl font-bold">₹ 1,250.00</p>
-                        </Card>
-                        <div className="grid grid-cols-2 gap-4 mt-4 text-center">
-                            <Card className="p-4">
-                                <p className="text-muted-foreground">Rides</p>
-                                <p className="text-2xl font-bold">12</p>
+                {activeSheet === 'earnings' && (
+                    <div>
+                        <SheetHeader>
+                            <SheetTitle>Today's Earnings</SheetTitle>
+                        </SheetHeader>
+                        <div className="py-4">
+                            <Card className="bg-primary text-primary-foreground text-center p-6">
+                                <p className="text-sm">Total Earnings</p>
+                                <p className="text-4xl font-bold">₹ 1,250.00</p>
                             </Card>
-                            <Card className="p-4">
-                                <p className="text-muted-foreground">Hours Online</p>
-                                <p className="text-2xl font-bold">8.5</p>
-                            </Card>
+                            <div className="grid grid-cols-2 gap-4 mt-4 text-center">
+                                <Card className="p-4">
+                                    <p className="text-muted-foreground">Rides</p>
+                                    <p className="text-2xl font-bold">12</p>
+                                </Card>
+                                <Card className="p-4">
+                                    <p className="text-muted-foreground">Hours Online</p>
+                                    <p className="text-2xl font-bold">8.5</p>
+                                </Card>
+                            </div>
                         </div>
                     </div>
-                </div>
-                 <div id="safety-sheet-content" className="hidden">
-                    <SheetHeader>
-                        <SheetTitle>Safety Toolkit</SheetTitle>
-                    </SheetHeader>
-                     <div className="p-4 space-y-4">
-                        {safetyFeatures.map((feature, index) => (
-                            <Card key={index}>
-                                <CardContent className="flex items-start gap-4 p-4">
-                                    <feature.icon className="h-8 w-8 text-primary mt-1 flex-shrink-0" />
-                                    <div>
-                                        <h3 className="text-lg font-semibold">{feature.title}</h3>
-                                        <p className="text-muted-foreground">{feature.description}</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        ))}
+                )}
+                {activeSheet === 'safety' && (
+                     <div>
+                        <SheetHeader>
+                            <SheetTitle>Captain's Safety Toolkit</SheetTitle>
+                        </SheetHeader>
+                         <div className="p-4 space-y-4">
+                            {safetyFeatures.map((feature, index) => (
+                                <Card key={index}>
+                                    <CardContent className="flex items-start gap-4 p-4">
+                                        <feature.icon className="h-8 w-8 text-primary mt-1 flex-shrink-0" />
+                                        <div>
+                                            <h3 className="text-lg font-semibold">{feature.title}</h3>
+                                            <p className="text-muted-foreground">{feature.description}</p>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
             </SheetContent>
         </Sheet>
     );
