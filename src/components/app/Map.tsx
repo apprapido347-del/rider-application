@@ -6,20 +6,24 @@ import { useEffect, useState } from 'react';
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
   activeRide?: Ride | null;
+  selectedService?: Service['id'];
 };
 
 type Vehicle = {
   id: number;
-  type: 'Bike' | 'Auto' | 'Cab';
+  type: Service['id'];
   position: { top: number; left: number; };
   rotation: number;
 };
 
 const initialVehicles: Vehicle[] = [
-  { id: 1, type: 'Bike' as const, position: { top: 20, left: 30 }, rotation: 45 },
-  { id: 2, type: 'Auto' as const, position: { top: 40, left: 70 }, rotation: 120 },
-  { id: 3, type: 'Cab' as const, position: { top: 65, left: 25 }, rotation: 270 },
-  { id: 4, type: 'Bike' as const, position: { top: 75, left: 80 }, rotation: 0 },
+  { id: 1, type: 'Bike', position: { top: 20, left: 30 }, rotation: 45 },
+  { id: 2, type: 'Auto', position: { top: 40, left: 70 }, rotation: 120 },
+  { id: 3, type: 'Cab', position: { top: 65, left: 25 }, rotation: 270 },
+  { id: 4, type: 'Bike', position: { top: 75, left: 80 }, rotation: 0 },
+  { id: 5, type: 'Bike', position: { top: 55, left: 55 }, rotation: 180 },
+  { id: 6, type: 'Auto', position: { top: 85, left: 40 }, rotation: 220 },
+  { id: 7, type: 'Cab', position: { top: 15, left: 60 }, rotation: 90 },
 ];
 
 const CAPTAIN_START_POS = { x: 80, y: 80 };
@@ -27,7 +31,7 @@ const PICKUP_POS = { x: 50, y: 50 };
 const DESTINATION_POS = { x: 20, y: 20 };
 
 
-export default function Map({ stage, activeRide }: MapProps) {
+export default function Map({ stage, activeRide, selectedService }: MapProps) {
   const [captainPosition, setCaptainPosition] = useState({ x: CAPTAIN_START_POS.x, y: CAPTAIN_START_POS.y });
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
 
@@ -111,11 +115,15 @@ export default function Map({ stage, activeRide }: MapProps) {
 
   const showPickupToDestinationRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
   const showCaptain = stage === 'in_ride' && activeRide;
+  
   const showNearbyVehicles = stage === 'idle' || stage === 'selecting_service';
-
+  const filteredVehicles = showNearbyVehicles 
+    ? vehicles.filter(v => stage === 'idle' || v.type === selectedService) 
+    : [];
 
   return (
     <div className="relative h-full w-full">
+      <div className='absolute inset-0 bg-black/10 z-10 pointer-events-none'></div>
       <iframe
         src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124413.9877478676!2d77.51860882772594!3d12.96998634914164!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka%2C%20India!5e0!3m2!1sen!2sus!4v1716382582193!5m2!1sen!2sus"
         width="100%"
@@ -124,19 +132,20 @@ export default function Map({ stage, activeRide }: MapProps) {
         allowFullScreen={false}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
+        className={cn((stage === 'idle' || stage === 'selecting_service') ? 'grayscale-0' : 'grayscale opacity-80')}
       ></iframe>
       
       {/* User's location pin (Pickup) */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-lg"></div>
         <div className="w-8 h-8 bg-green-500/20 rounded-full absolute -top-2 -left-2 animate-ping"></div>
       </div>
 
       {/* Nearby vehicles */}
-      {showNearbyVehicles && vehicles.map(vehicle => (
+      {showNearbyVehicles && filteredVehicles.map(vehicle => (
         <div
           key={vehicle.id}
-          className="absolute transition-all duration-2000 ease-linear"
+          className="absolute transition-all duration-2000 ease-linear z-20"
           style={{ 
             top: `${vehicle.position.top}%`, 
             left: `${vehicle.position.left}%`,
@@ -149,7 +158,7 @@ export default function Map({ stage, activeRide }: MapProps) {
       
       {/* Simulated Route */}
       {showPickupToDestinationRoute && (
-          <svg className="absolute inset-0 w-full h-full pointer-events-none" >
+          <svg className="absolute inset-0 w-full h-full pointer-events-none z-20" >
               <line 
                 x1={`${PICKUP_POS.x}%`} y1={`${PICKUP_POS.y}%`} 
                 x2={`${DESTINATION_POS.x}%`} y2={`${DESTINATION_POS.y}%`}
@@ -163,7 +172,7 @@ export default function Map({ stage, activeRide }: MapProps) {
 
       {/* Captain's vehicle */}
       {showCaptain && (
-        <div className="absolute transition-all duration-100 ease-linear pointer-events-none" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
+        <div className="absolute transition-all duration-100 ease-linear pointer-events-none z-20" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
             <VehicleIcon service={activeRide!.service} />
         </div>
       )}

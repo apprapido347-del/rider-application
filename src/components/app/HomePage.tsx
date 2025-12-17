@@ -30,6 +30,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   const [pickup, setPickup] = useState('Your Current Location');
   const [destination, setDestination] = useState('');
   const [activeRideId, setActiveRideId] = useState<string | null>(null);
+  const [selectedService, setSelectedService] = useState<Service['id']>('Bike');
   
   const { toast } = useToast();
   const { firestore, user: firebaseUser } = useFirebase();
@@ -176,7 +177,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
 
   return (
     <div className="h-screen w-screen relative overflow-hidden bg-background">
-      <Map stage={stage} activeRide={rideForSheet} />
+      <Map stage={stage} activeRide={rideForSheet} selectedService={selectedService} />
 
       {stage !== 'searching' && (
         <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center">
@@ -210,6 +211,8 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
         <BookingSheet
           pickup={pickup}
           destination={destination}
+          selectedService={selectedService}
+          onServiceSelect={setSelectedService}
           onBack={() => setStage('searching')}
           onBook={handleBook}
           navigateTo={navigateTo}
