@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Map from './Map';
 import SearchSheet from './SearchSheet';
 import BookingSheet from './BookingSheet';
@@ -13,9 +13,8 @@ import { Menu, User } from 'lucide-react';
 import type { Ride, Screen, Service, User as UserType } from '@/lib/types';
 import { smartDispatchCaptainMatching } from '@/ai/flows/smart-dispatch-captain-matching';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection } from 'firebase/firestore';
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 type HomePageProps = {
   user: UserType | null;
@@ -30,10 +29,39 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   const [stage, setStage] = useState<Stage>('idle');
   const [pickup, setPickup] = useState('Your Current Location');
   const [destination, setDestination] = useState('');
-  const [selectedService, setSelectedService] = useState<Service['id'] | null>(null);
-  const [lastRide, setLastRide] = useState<Ride | null>(null);
+  const [activeRideId, setActiveRideId] = useState<string | null>(null);
+  
   const { toast } = useToast();
   const { firestore, user: firebaseUser } = useFirebase();
+
+  const rideDocRef = useMemoFirebase(() => 
+    firestore && activeRideId ? doc(firestore, 'rides', activeRideId) : null,
+  [firestore, activeRideId]);
+  
+  const { data: rideData, isLoading: isRideLoading } = useDoc(rideDocRef);
+
+  useEffect(() => {
+    if (!isRideLoading && rideData) {
+      switch (rideData.status) {
+        case 'SEARCHING':
+          setStage('finding_captain');
+          break;
+        case 'ACCEPTED':
+        case 'ARRIVED':
+        case 'STARTED':
+          setStage('in_ride');
+          break;
+        case 'ENDED':
+          setStage('trip_summary');
+          break;
+        case 'PAID':
+        case 'CANCELLED':
+          resetToIdle();
+          break;
+      }
+    }
+  }, [rideData, isRideLoading]);
+
 
   const handleDestinationSelect = (pickup: string, destination: string) => {
     setPickup(pickup);
@@ -47,102 +75,108 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
         return;
     }
 
-    setSelectedService(service);
     setStage('finding_captain');
 
     try {
-        const riderLocation = { latitude: 12.9716, longitude: 77.5946 }; 
-        const captains = [
-            { captainId: 'C101', location: { latitude: 12.9720, longitude: 77.5950 }, vehicleType: service, reliabilityScore: 0.9 },
-            { captainId: 'C102', location: { latitude: 12.9710, longitude: 77.5940 }, vehicleType: service === 'Bike' ? 'Auto' : 'Bike', reliabilityScore: 0.85 },
-            { captainId: 'C103', location: { latitude: 12.9700, longitude: 77.5960 }, vehicleType: service, reliabilityScore: 0.92 },
-        ];
-
-        const availableCaptains = captains.filter(c => c.vehicleType === service);
-        
-        if (availableCaptains.length === 0) {
-            throw new Error("No captains available for this service.");
-        }
-
-        const match = await smartDispatchCaptainMatching({
-            riderLocation,
-            serviceType: service,
-            captainsAvailable: availableCaptains,
-        });
-
-        const rideData = {
+        const ridePayload = {
             riderId: firebaseUser.uid,
-            captainId: match.captainId,
             pickupLocation: pickup,
             dropLocation: destination,
-            status: 'Pending',
+            status: 'SEARCHING',
+            service: service,
             estimatedFare: service === 'Bike' ? 75 : service === 'Auto' ? 120 : 180,
-            startTime: new Date().toISOString(),
-            paymentMethod: 'Cash', // Default
+            createdAt: serverTimestamp(),
+            paymentMethod: 'Cash',
         };
 
         const ridesCollection = collection(firestore, "rides");
-        const docRef = await addDocumentNonBlocking(ridesCollection, rideData);
+        const docRef = await addDoc(ridesCollection, ridePayload);
+        setActiveRideId(docRef.id);
+        
+        // Simulate finding and assigning a captain
+        setTimeout(async () => {
+            if (!firestore) return;
+            const currentRideRef = doc(firestore, "rides", docRef.id);
+             await updateDoc(currentRideRef, { 
+                status: 'ACCEPTED',
+                captainId: 'C101',
+             });
+        }, 5000);
 
-        const newRide: Ride = {
-            id: docRef.id,
-            captain: {
-                name: `Captain ${match.captainId}`,
-                vehicle: 'KA-01-AB-1234',
-                rating: 4.8,
-                image: 'https://picsum.photos/seed/captain/100/100',
-            },
-            pickup,
-            destination,
-            fare: rideData.estimatedFare,
-            service,
-            date: rideData.startTime,
-        };
-
-        setLastRide(newRide);
-
-        setTimeout(() => {
-            setStage('in_ride');
-        }, 3000);
 
     } catch (error: any) {
         console.error("Booking process failed", error);
         toast({
             variant: "destructive",
             title: "Booking Failed",
-            description: error.message || "Could not find a captain. Please try again.",
+            description: error.message || "Could not create a ride request. Please try again.",
         });
         setStage('selecting_service');
     }
   };
   
-  const handleCancelSearch = () => {
-    setStage('selecting_service');
+  const handleCancelSearch = async () => {
+     if (!firestore || !activeRideId) return;
+     const rideRef = doc(firestore, 'rides', activeRideId);
+     await updateDoc(rideRef, { status: 'CANCELLED' });
+     resetToIdle();
   };
 
-  const handleRideCompletion = () => {
-    if (lastRide) {
-      onRideComplete(lastRide);
-      setStage('trip_summary');
+  const handleRideCompletion = async () => {
+    if (rideData && activeRideId && firestore) {
+      const finalRide: Ride = {
+          id: activeRideId,
+          captain: {
+              name: `Captain ${rideData.captainId || 'N/A'}`,
+              vehicle: 'KA-01-AB-1234',
+              rating: 4.8,
+              image: 'https://picsum.photos/seed/captain/100/100',
+          },
+          pickup: rideData.pickupLocation,
+          destination: rideData.dropLocation,
+          fare: rideData.estimatedFare,
+          service: rideData.service,
+          date: new Date().toISOString(),
+      };
+      onRideComplete(finalRide);
+
+      const rideRef = doc(firestore, 'rides', activeRideId);
+      await updateDoc(rideRef, { status: 'PAID' }); // Assuming payment is done
+      
+      resetToIdle();
     }
-  };
-  
-  const handleTripSummaryDone = () => {
-    setStage('idle');
-    setDestination('');
-    setSelectedService(null);
-    setLastRide(null);
   };
   
   const resetToIdle = () => {
     setStage('idle');
     setDestination('');
-    setSelectedService(null);
+    setActiveRideId(null);
   }
+
+  const getRideForSheet = (): Ride | null => {
+    if (!rideData) return null;
+    return {
+        id: activeRideId || '',
+        captain: {
+            name: `Captain ${rideData.captainId || 'N/A'}`,
+            vehicle: 'KA-01-AB-1234',
+            rating: 4.8,
+            image: 'https://picsum.photos/seed/captain/100/100',
+        },
+        pickup: rideData.pickupLocation,
+        destination: rideData.dropLocation,
+        fare: rideData.estimatedFare,
+        service: rideData.service,
+        date: new Date().toISOString(),
+        status: rideData.status,
+    }
+  }
+
+  const rideForSheet = getRideForSheet();
 
   return (
     <div className="h-screen w-screen relative overflow-hidden bg-background">
-      <Map stage={stage} />
+      <Map stage={stage} activeRide={rideForSheet} />
 
       {stage !== 'searching' && (
         <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center">
@@ -185,12 +219,12 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
          <FindingCaptainSheet onCancel={handleCancelSearch} />
       )}
 
-      {stage === 'in_ride' && lastRide && (
-        <RideStatusSheet ride={lastRide} onCancel={resetToIdle} onComplete={handleRideCompletion} />
+      {stage === 'in_ride' && rideForSheet && (
+        <RideStatusSheet ride={rideForSheet} onCancel={handleCancelSearch} />
       )}
 
-      {stage === 'trip_summary' && lastRide && (
-        <TripSummarySheet ride={lastRide} onDone={handleTripSummaryDone} />
+      {stage === 'trip_summary' && rideForSheet && (
+        <TripSummarySheet ride={rideForSheet} onDone={handleRideCompletion} />
       )}
     </div>
   );

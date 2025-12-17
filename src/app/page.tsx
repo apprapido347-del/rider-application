@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { FirebaseClientProvider, useUser } from '@/firebase';
+import { FirebaseClientProvider, useUser, useDoc } from '@/firebase';
 import SplashScreen from '@/components/app/SplashScreen';
 import RoleSelectionPage from '@/components/app/RoleSelectionPage';
 import LoginPage from '@/components/app/LoginPage';

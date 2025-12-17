@@ -1,11 +1,11 @@
 'use client';
 import VehicleIcon from './VehicleIcon';
-import type { Service } from '@/lib/types';
+import type { Ride, Service } from '@/lib/types';
 import { useEffect, useState } from 'react';
 
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
-  selectedService?: Service['id'] | null;
+  activeRide?: Ride | null;
 };
 
 type Vehicle = {
@@ -22,8 +22,13 @@ const initialVehicles: Vehicle[] = [
   { id: 4, type: 'Bike' as const, position: { top: 75, left: 80 }, rotation: 0 },
 ];
 
-export default function Map({ stage, selectedService }: MapProps) {
-  const [captainPosition, setCaptainPosition] = useState({ x: 80, y: 80 });
+const CAPTAIN_START_POS = { x: 80, y: 80 };
+const PICKUP_POS = { x: 50, y: 50 };
+const DESTINATION_POS = { x: 20, y: 20 };
+
+
+export default function Map({ stage, activeRide }: MapProps) {
+  const [captainPosition, setCaptainPosition] = useState({ x: CAPTAIN_START_POS.x, y: CAPTAIN_START_POS.y });
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
 
   useEffect(() => {
@@ -53,24 +58,59 @@ export default function Map({ stage, selectedService }: MapProps) {
 
   useEffect(() => {
     let animationFrameId: number;
-    if (stage === 'in_ride') {
-      const animate = () => {
-        setCaptainPosition(prev => ({
-          x: Math.max(50, prev.x - 0.1),
-          y: Math.max(50, prev.y - 0.1),
-        }));
-        animationFrameId = requestAnimationFrame(animate);
-      };
-      animationFrameId = requestAnimationFrame(animate);
+
+    const animateToPickup = () => {
+      setCaptainPosition(prev => {
+        const dx = PICKUP_POS.x - prev.x;
+        const dy = PICKUP_POS.y - prev.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 1) {
+           if (activeRide?.status === 'ACCEPTED') {
+            // Arrived at pickup, can update status here in a real app
+           }
+           animationFrameId = requestAnimationFrame(animateToDestination);
+           return prev;
+        }
+        return {
+          x: prev.x + dx * 0.01,
+          y: prev.y + dy * 0.01,
+        };
+      });
+      animationFrameId = requestAnimationFrame(animateToPickup);
+    };
+    
+    const animateToDestination = () => {
+        setCaptainPosition(prev => {
+            const dx = DESTINATION_POS.x - prev.x;
+            const dy = DESTINATION_POS.y - prev.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < 1) {
+                cancelAnimationFrame(animationFrameId); // Reached destination
+                return prev;
+            }
+            return {
+            x: prev.x + dx * 0.01,
+            y: prev.y + dy * 0.01,
+            };
+        });
+        animationFrameId = requestAnimationFrame(animateToDestination);
+    };
+
+    if (stage === 'in_ride' && activeRide) {
+       if (activeRide.status === 'ACCEPTED' || activeRide.status === 'ARRIVED') {
+            animationFrameId = requestAnimationFrame(animateToPickup);
+       } else if (activeRide.status === 'STARTED') {
+            animationFrameId = requestAnimationFrame(animateToDestination);
+       }
     } else {
       // Reset captain position when not in a ride
-      setCaptainPosition({ x: 80, y: 80 });
+      setCaptainPosition({ x: CAPTAIN_START_POS.x, y: CAPTAIN_START_POS.y });
     }
     return () => cancelAnimationFrame(animationFrameId);
-  }, [stage]);
+  }, [stage, activeRide]);
 
-  const showRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
-  const showCaptain = stage === 'in_ride';
+  const showPickupToDestinationRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
+  const showCaptain = stage === 'in_ride' && activeRide;
   const showNearbyVehicles = stage === 'idle' || stage === 'selecting_service';
 
 
@@ -87,10 +127,10 @@ export default function Map({ stage, selectedService }: MapProps) {
         className="opacity-40 grayscale"
       ></iframe>
       
-      {/* User's location pin */}
+      {/* User's location pin (Pickup) */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-        <div className="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg"></div>
-        <div className="w-8 h-8 bg-blue-500/20 rounded-full absolute -top-2 -left-2 animate-ping"></div>
+        <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-lg"></div>
+        <div className="w-8 h-8 bg-green-500/20 rounded-full absolute -top-2 -left-2 animate-ping"></div>
       </div>
 
       {/* Nearby vehicles */}
@@ -109,23 +149,23 @@ export default function Map({ stage, selectedService }: MapProps) {
       ))}
       
       {/* Simulated Route */}
-      {showRoute && (
+      {showPickupToDestinationRoute && (
           <svg className="absolute inset-0 w-full h-full pointer-events-none" >
               <line 
-                x1="50%" y1="50%" 
-                x2="80%" y2="80%"
+                x1={`${PICKUP_POS.x}%`} y1={`${PICKUP_POS.y}%`} 
+                x2={`${DESTINATION_POS.x}%`} y2={`${DESTINATION_POS.y}%`}
                 stroke="hsl(var(--foreground))" 
                 strokeWidth="4"
                 strokeDasharray="8 8"
                 />
-             <circle cx="80%" cy="80%" r="8" fill="hsl(var(--primary))" />
+             <circle cx={`${DESTINATION_POS.x}%`} cy={`${DESTINATION_POS.y}%`} r="8" fill="hsl(var(--primary))" />
           </svg>
       )}
 
       {/* Captain's vehicle */}
-      {showCaptain && selectedService && (
-        <div className="absolute transition-all duration-1000 ease-linear pointer-events-none" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
-            <VehicleIcon service={selectedService} />
+      {showCaptain && (
+        <div className="absolute transition-all duration-100 ease-linear pointer-events-none" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
+            <VehicleIcon service={activeRide!.service} />
         </div>
       )}
     </div>

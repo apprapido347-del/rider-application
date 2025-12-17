@@ -23,6 +23,18 @@ export default function TripSummarySheet({ ride, onDone }: TripSummarySheetProps
     );
   };
 
+  const handleSubmit = () => {
+    // In a real app, you would save the rating and feedback to Firestore here.
+    // For example:
+    // const rideRef = doc(firestore, 'rides', ride.id);
+    // await updateDoc(rideRef, {
+    //   rating: rating,
+    //   feedback: selectedFeedback,
+    //   comment: document.getElementById('comment-textarea').value
+    // });
+    onDone();
+  }
+
   return (
     <div className="absolute inset-0 bg-black/60 z-20 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
@@ -60,10 +72,10 @@ export default function TripSummarySheet({ ride, onDone }: TripSummarySheetProps
                     </Button>
                 ))}
               </div>
-               <Textarea placeholder="Add a comment..."/>
+               <Textarea id="comment-textarea" placeholder="Add a comment..."/>
             </>
           )}
-          <Button className="w-full h-14 text-lg" onClick={onDone}>
+          <Button className="w-full h-14 text-lg" onClick={handleSubmit}>
             Submit Rating
           </Button>
         </CardContent>

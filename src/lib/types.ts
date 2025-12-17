@@ -44,7 +44,10 @@ export type Ride = {
   fare: number;
   service: 'Bike' | 'Auto' | 'Cab';
   date: string;
+  status?: RideStatus;
 };
+
+export type RideStatus = 'SEARCHING' | 'ACCEPTED' | 'ARRIVED' | 'STARTED' | 'ENDED' | 'PAID' | 'CANCELLED';
 
 export type Service = {
   id: 'Bike' | 'Auto' | 'Cab';

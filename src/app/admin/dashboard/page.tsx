@@ -7,9 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Users, Bike, Car, DollarSign, Activity } from 'lucide-react';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { useFirebase, useMemoFirebase } from '@/firebase';
 import { format } from 'date-fns';
+import Map from '@/components/app/Map';
 
 type AdminDashboardPageProps = {
   user: User | null;
@@ -30,9 +31,15 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
   const { data: captainProfiles, isLoading: captainsLoading } = useCollection(captainProfilesQuery);
   
   const recentRidesQuery = useMemoFirebase(() => 
-    firestore ? query(collection(firestore, 'rides'), orderBy('startTime', 'desc'), limit(5)) : null,
+    firestore ? query(collection(firestore, 'rides'), orderBy('createdAt', 'desc'), limit(5)) : null,
   [firestore]);
   const { data: recentRides, isLoading: ridesLoading } = useCollection(recentRidesQuery);
+
+  const activeRidesQuery = useMemoFirebase(() =>
+    firestore ? query(collection(firestore, 'rides'), where('status', 'in', ['ACCEPTED', 'ARRIVED', 'STARTED'])) : null,
+  [firestore]);
+  const { data: activeRides, isLoading: activeRidesLoading } = useCollection(activeRidesQuery);
+
 
   const recentUsersQuery = useMemoFirebase(() =>
     firestore ? query(collection(firestore, 'userProfiles'), orderBy('id'), limit(5)) : null,
@@ -43,7 +50,7 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
   const kpis = [
       { title: 'Total Users', value: usersLoading ? '...' : userProfiles?.length ?? 0, icon: Users, color: 'text-blue-500' },
       { title: 'Total Captains', value: captainsLoading ? '...' : captainProfiles?.length ?? 0, icon: Bike, color: 'text-green-500' },
-      { title: 'Active Rides', value: '42', icon: Car, color: 'text-yellow-500' },
+      { title: 'Active Rides', value: activeRidesLoading ? '...' : activeRides?.length ?? 0, icon: Car, color: 'text-yellow-500' },
       { title: 'Today\'s Revenue', value: '₹8,400', icon: DollarSign, color: 'text-purple-500' },
   ];
 
@@ -70,8 +77,8 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
                     <CardTitle>Live Map</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="h-96 bg-gray-200 dark:bg-gray-800 rounded-md flex items-center justify-center">
-                        <p className="text-muted-foreground">Map placeholder</p>
+                    <div className="h-96 bg-gray-200 dark:bg-gray-800 rounded-md">
+                        <Map stage='idle' />
                     </div>
                 </CardContent>
             </Card>
@@ -98,10 +105,10 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
                                         <TableCell className="font-medium truncate max-w-[100px]">{ride.riderId}</TableCell>
                                         <TableCell>
                                             <Badge variant={
-                                                ride.status === 'Completed' ? 'default' : ride.status === 'InProgress' ? 'secondary' : 'destructive'
+                                                ride.status === 'ENDED' || ride.status === 'PAID' ? 'default' : ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status) ? 'secondary' : 'destructive'
                                             } className={
-                                                ride.status === 'Completed' ? 'bg-green-100 text-green-800' : 
-                                                ride.status === 'InProgress' ? 'bg-yellow-100 text-yellow-800' :
+                                                ride.status === 'ENDED' || ride.status === 'PAID' ? 'bg-green-100 text-green-800' : 
+                                                ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status) ? 'bg-yellow-100 text-yellow-800' :
                                                 'bg-red-100 text-red-800'
                                             }>{ride.status}</Badge>
                                         </TableCell>
