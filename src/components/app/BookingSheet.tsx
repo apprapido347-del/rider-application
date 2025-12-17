@@ -20,17 +20,6 @@ import { Input } from '../ui/input';
 import { useState } from 'react';
 import Image from 'next/image';
 
-const AmazonPayIcon = () => (
-    <svg width="40" height="24" viewBox="0 0 49 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M9.993 21.922h4.153v1.89H5.72V7.16h4.273v14.762z" fill="#000"></path>
-        <path d="M21.19 22.06c2.618 0 4.23-1.428 4.23-3.692 0-2.22-1.57-3.623-4.13-3.623h-2.58v7.315h2.48zm-2.48-8.834h2.41c1.55 0 2.617.773 2.617 2.11 0 1.355-1.023 2.132-2.595 2.132h-2.432v-4.242z" fill="#000"></path>
-        <path d="M43.08 7.16v16.73h-3.958L34.33 9.475l.182 14.415h-4.04V7.16h3.957l4.774 14.38.18-14.38h3.655v.025z" fill="#000"></path>
-        <path d="M43.08 7.16v16.73h-3.958L34.33 9.475l.182 14.415h-4.04V7.16h3.957l4.774 14.38.18-14.38h3.655v.025z" fill="#FF9900"></path>
-        <path d="M43.344 23.89c.14-.3.21-.6.21-.93v-1.89h1.76v1.9c0 .8-.26 1.43-.8 1.9-.53.47-1.25.7-2.15.7-.93 0-1.68-.23-2.24-.7-.56-.47-.85-1.1-.85-1.9v-1.9h1.76v1.89c0 .33.07.63.2.89.14.27.35.4.65.4.3 0 .5-.13.62-.4z" fill="#000"></path>
-        <path d="M43.344 23.89c.14-.3.21-.6.21-.93v-1.89h1.76v1.9c0 .8-.26 1.43-.8 1.9-.53.47-1.25.7-2.15.7-.93 0-1.68-.23-2.24-.7-.56-.47-.85-1.1-.85-1.9v-1.9h1.76v1.89c0 .33.07.63.2.89.14.27.35.4.65.4.3 0 .5-.13.62-.4z" fill="#FF9900"></path>
-    </svg>
-)
-
 type BookingSheetProps = {
   pickup: string;
   destination: string;
@@ -69,20 +58,20 @@ export default function BookingSheet({ pickup, destination, selectedService, onS
     <Sheet>
         <div className="absolute bottom-0 left-0 right-0 z-10">
             <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
-                <header className="flex items-center justify-between p-4 border-b">
+                <header className="flex items-center p-4 border-b">
+                     <Button variant="ghost" size="icon" onClick={onBack} className="mr-2">
+                        <ArrowLeft />
+                    </Button>
                     <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-green-500 ring-2 ring-green-500/30"></div>
+                            <div className="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-500/30"></div>
                             <p className="font-medium text-sm">{pickup}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-red-500 ring-2 ring-red-500/30"></div>
+                            <div className="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-500/30"></div>
                             <p className="font-medium text-sm">{destination}</p>
                         </div>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={onBack}>
-                        <ArrowLeft />
-                    </Button>
                 </header>
                 <CardContent className="p-0">
                     <div className="p-4 space-y-3">

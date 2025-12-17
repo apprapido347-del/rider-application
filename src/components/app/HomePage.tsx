@@ -179,7 +179,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     <div className="h-screen w-screen relative overflow-hidden bg-background">
       <Map stage={stage} activeRide={rideForSheet} selectedService={selectedService} />
 
-      {stage !== 'searching' && (
+      {stage !== 'searching' && stage !== 'selecting_service' && (
         <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center">
             <SideMenu user={user} navigateTo={navigateTo} onLogout={handleLogout}>
               <Button variant="ghost" size="icon" className="h-12 w-12 bg-card rounded-full shadow-lg">

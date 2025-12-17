@@ -29,16 +29,18 @@ type VehicleIconProps = {
 
 export default function VehicleIcon({ service, className }: VehicleIconProps) {
   const iconProps = {
-    className: `h-8 w-8 bg-primary text-primary-foreground p-1.5 rounded-full shadow-lg ${className}`
+    className: `h-6 w-6 text-primary-foreground`
   };
+
+  const wrapperClass = `h-10 w-10 flex items-center justify-center bg-primary text-primary-foreground p-1.5 rounded-full shadow-lg ${className}`
   
   switch (service) {
     case 'Bike':
-      return <Bike {...iconProps} />;
+      return <div className={wrapperClass}><Bike {...iconProps} /></div>;
     case 'Auto':
-      return <AutoIcon {...iconProps} />;
+      return <div className={wrapperClass}><AutoIcon {...iconProps} /></div>;
     case 'Cab':
-      return <Car {...iconProps} />;
+      return <div className={wrapperClass}><Car {...iconProps} /></div>;
     default:
       return null;
   }
