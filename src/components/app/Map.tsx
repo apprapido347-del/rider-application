@@ -8,15 +8,48 @@ type MapProps = {
   selectedService?: Service['id'] | null;
 };
 
-const vehicles = [
-  { id: 1, type: 'Bike' as const, position: { top: '20%', left: '30%' } },
-  { id: 2, type: 'Auto' as const, position: { top: '40%', left: '70%' } },
-  { id: 3, type: 'Cab' as const, position: { top: '65%', left: '25%' } },
-  { id: 4, type: 'Bike' as const, position: { top: '75%', left: '80%' } },
+type Vehicle = {
+  id: number;
+  type: 'Bike' | 'Auto' | 'Cab';
+  position: { top: number; left: number; };
+  rotation: number;
+};
+
+const initialVehicles: Vehicle[] = [
+  { id: 1, type: 'Bike' as const, position: { top: 20, left: 30 }, rotation: 45 },
+  { id: 2, type: 'Auto' as const, position: { top: 40, left: 70 }, rotation: 120 },
+  { id: 3, type: 'Cab' as const, position: { top: 65, left: 25 }, rotation: 270 },
+  { id: 4, type: 'Bike' as const, position: { top: 75, left: 80 }, rotation: 0 },
 ];
 
 export default function Map({ stage, selectedService }: MapProps) {
   const [captainPosition, setCaptainPosition] = useState({ x: 80, y: 80 });
+  const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
+
+  useEffect(() => {
+    // Simulate real-time vehicle movement for idle stage
+    const movementInterval = setInterval(() => {
+      if (stage === 'idle') {
+        setVehicles(prevVehicles =>
+          prevVehicles.map(v => {
+            const moveX = (Math.random() - 0.5) * 0.5;
+            const moveY = (Math.random() - 0.5) * 0.5;
+            return {
+              ...v,
+              position: {
+                top: Math.max(10, Math.min(90, v.position.top + moveY)),
+                left: Math.max(10, Math.min(90, v.position.left + moveX)),
+              },
+              rotation: (v.rotation + (Math.random() - 0.5) * 10) % 360,
+            };
+          })
+        );
+      }
+    }, 2000); // Update every 2 seconds
+
+    return () => clearInterval(movementInterval);
+  }, [stage]);
+
 
   useEffect(() => {
     let animationFrameId: number;
@@ -30,6 +63,7 @@ export default function Map({ stage, selectedService }: MapProps) {
       };
       animationFrameId = requestAnimationFrame(animate);
     } else {
+      // Reset captain position when not in a ride
       setCaptainPosition({ x: 80, y: 80 });
     }
     return () => cancelAnimationFrame(animationFrameId);
@@ -37,6 +71,8 @@ export default function Map({ stage, selectedService }: MapProps) {
 
   const showRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
   const showCaptain = stage === 'in_ride';
+  const showNearbyVehicles = stage === 'idle' || stage === 'selecting_service';
+
 
   return (
     <div className="relative h-full w-full bg-secondary/30">
@@ -58,9 +94,17 @@ export default function Map({ stage, selectedService }: MapProps) {
       </div>
 
       {/* Nearby vehicles */}
-      {stage === 'idle' && vehicles.map(vehicle => (
-        <div key={vehicle.id} className="absolute" style={vehicle.position}>
-            <VehicleIcon service={vehicle.type} />
+      {showNearbyVehicles && vehicles.map(vehicle => (
+        <div
+          key={vehicle.id}
+          className="absolute transition-all duration-2000 ease-linear"
+          style={{ 
+            top: `${vehicle.position.top}%`, 
+            left: `${vehicle.position.left}%`,
+            transform: `rotate(${vehicle.rotation}deg)`
+          }}
+        >
+          <VehicleIcon service={vehicle.type} />
         </div>
       ))}
       
