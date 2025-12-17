@@ -3,10 +3,22 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowLeft, ChevronDown, Tag, Wallet } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Tag, Wallet, CheckCircle } from 'lucide-react';
 import type { Service, Screen } from '@/lib/types';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import VehicleIcon from './VehicleIcon';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+} from "@/components/ui/sheet"
+import { Separator } from '../ui/separator';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Label } from '../ui/label';
+import { Input } from '../ui/input';
+
 
 type BookingSheetProps = {
   pickup: string;
@@ -22,66 +34,149 @@ const serviceOptions: Service[] = [
   { id: 'Cab', name: 'Cab', description: 'Comfortable & private', eta: 8, fare: 180 },
 ];
 
+const paymentMethods = [
+    { id: 'cash', name: 'Cash' },
+    { id: 'wallet', name: 'RIDER APP Wallet', balance: 150 },
+    { id: 'gpay', name: 'GPay' },
+];
+
+const offers = [
+    { code: 'RIDE50', description: 'Get 50% off up to ₹40 on your next ride.' },
+    { code: 'NEWYEAR', description: 'Flat ₹25 off on all rides.' },
+];
+
 export default function BookingSheet({ pickup, destination, onBack, onBook, navigateTo }: BookingSheetProps) {
   const [selectedService, setSelectedService] = useState<Service['id']>('Bike');
-  
+  const [selectedPayment, setSelectedPayment] = useState('cash');
+  const [appliedOffer, setAppliedOffer] = useState<string | null>(null);
+
   const selectedFare = serviceOptions.find(s => s.id === selectedService)?.fare;
+  const paymentMethodName = paymentMethods.find(p => p.id === selectedPayment)?.name || 'Cash';
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 z-10">
-        <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
-            <header className="flex items-center justify-between p-4 border-b">
-                <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-green-500 ring-2 ring-green-500/30"></div>
-                        <p className="font-medium text-sm">{pickup}</p>
+    <Sheet>
+        <div className="absolute bottom-0 left-0 right-0 z-10">
+            <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
+                <header className="flex items-center justify-between p-4 border-b">
+                    <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-green-500 ring-2 ring-green-500/30"></div>
+                            <p className="font-medium text-sm">{pickup}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-red-500 ring-2 ring-red-500/30"></div>
+                            <p className="font-medium text-sm">{destination}</p>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-red-500 ring-2 ring-red-500/30"></div>
-                        <p className="font-medium text-sm">{destination}</p>
+                    <Button variant="ghost" size="icon" onClick={onBack}>
+                        <ArrowLeft />
+                    </Button>
+                </header>
+                <CardContent className="p-0">
+                    <div className="p-4 space-y-3">
+                        {serviceOptions.map(service => (
+                            <Card
+                                key={service.id}
+                                className={`flex items-center p-3 gap-4 cursor-pointer transition-all ${selectedService === service.id ? 'border-primary ring-2 ring-primary/50' : 'border'}`}
+                                onClick={() => setSelectedService(service.id)}
+                            >
+                                <VehicleIcon service={service.id} className="h-10 w-10 p-1" />
+                                <div className="flex-1">
+                                    <h3 className="font-bold text-lg">{service.name}</h3>
+                                    <p className="text-sm text-muted-foreground">{service.description}, ~{service.eta} min</p>
+                                </div>
+                                <p className="font-bold text-lg">₹{service.fare}</p>
+                            </Card>
+                        ))}
                     </div>
-                </div>
-                <Button variant="ghost" size="icon" onClick={onBack}>
-                    <ArrowLeft />
-                </Button>
-            </header>
-            <CardContent className="p-0">
-                <div className="p-4 space-y-3">
-                    {serviceOptions.map(service => (
-                        <Card
-                            key={service.id}
-                            className={`flex items-center p-3 gap-4 cursor-pointer transition-all ${selectedService === service.id ? 'border-primary ring-2 ring-primary/50' : 'border'}`}
-                            onClick={() => setSelectedService(service.id)}
-                        >
-                            <VehicleIcon service={service.id} className="h-10 w-10 p-1" />
-                            <div className="flex-1">
-                                <h3 className="font-bold text-lg">{service.name}</h3>
-                                <p className="text-sm text-muted-foreground">{service.description}, ~{service.eta} min</p>
+                    <div className="p-4 border-t space-y-4">
+                        <div className="grid grid-cols-2 gap-3">
+                           <SheetTrigger asChild>
+                                <Button variant="outline" className="h-12 justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <Wallet className="h-5 w-5 text-muted-foreground" />
+                                        <span>{appliedOffer ? 'Offer Applied' : paymentMethodName}</span>
+                                    </div>
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                            </SheetTrigger>
+                           <SheetTrigger asChild>
+                                <Button variant="outline" className="h-12" data-sheet-trigger="offers">
+                                <Tag className="mr-2 h-5 w-5" />
+                                <span>{appliedOffer ? appliedOffer : 'Offers'}</span>
+                                </Button>
+                            </SheetTrigger>
+                        </div>
+                        <Button className="w-full h-14 text-lg" onClick={() => onBook(selectedService)}>
+                            Book {selectedService} (₹{selectedFare})
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+
+        <SheetContent side="bottom" className="rounded-t-2xl">
+            <SheetHeader>
+                <SheetTitle>Select a payment method</SheetTitle>
+            </SheetHeader>
+            <div className="py-4">
+                <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment} className="space-y-3">
+                    {paymentMethods.map(method => (
+                        <Label key={method.id} htmlFor={method.id} className="flex items-center p-4 border rounded-md cursor-pointer has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary">
+                            <RadioGroupItem value={method.id} id={method.id} />
+                            <span className="ml-4 font-medium">{method.name}</span>
+                            {method.balance !== undefined && <span className="ml-auto text-sm text-muted-foreground">₹{method.balance}</span>}
+                        </Label>
+                    ))}
+                </RadioGroup>
+                <SheetClose asChild>
+                    <Button className="w-full mt-6 h-12">Confirm</Button>
+                </SheetClose>
+            </div>
+        </SheetContent>
+
+        <Sheet id="offers-sheet">
+             <SheetContent side="bottom" className="rounded-t-2xl">
+                <SheetHeader>
+                    <SheetTitle>Apply Coupon</SheetTitle>
+                </SheetHeader>
+                <div className="py-4 space-y-4">
+                    <div className="flex gap-2">
+                        <Input placeholder="Enter coupon code" className="h-12"/>
+                        <Button className="h-12">Apply</Button>
+                    </div>
+                    <Separator/>
+                    {offers.map(offer => (
+                        <Card key={offer.code} className="p-4">
+                            <div className="flex justify-between items-center">
+                                <div>
+                                    <p className="font-bold text-primary">{offer.code}</p>
+                                    <p className="text-sm text-muted-foreground">{offer.description}</p>
+                                </div>
+                                <SheetClose asChild>
+                                    <Button variant="link" onClick={() => setAppliedOffer(offer.code)}>Apply</Button>
+                                </SheetClose>
                             </div>
-                            <p className="font-bold text-lg">₹{service.fare}</p>
                         </Card>
                     ))}
                 </div>
-                <div className="p-4 border-t space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                        <Button variant="outline" className="h-12 justify-between" onClick={() => navigateTo('payments')}>
-                            <div className="flex items-center gap-2">
-                                <Wallet className="h-5 w-5 text-muted-foreground" />
-                                <span>Cash</span>
-                            </div>
-                            <ChevronDown className="h-4 w-4" />
-                        </Button>
-                        <Button variant="outline" className="h-12" onClick={() => navigateTo('rewards')}>
-                           <Tag className="mr-2 h-5 w-5" />
-                           <span>Offers</span>
-                        </Button>
-                    </div>
-                    <Button className="w-full h-14 text-lg" onClick={() => onBook(selectedService)}>
-                        Book {selectedService}
-                    </Button>
-                </div>
-            </CardContent>
-        </Card>
-    </div>
+            </SheetContent>
+        </Sheet>
+    </Sheet>
   );
+}
+
+// Dirty hack to allow multiple sheet triggers
+// This should be solved properly in a real app
+if (typeof window !== 'undefined') {
+    document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        const trigger = target.closest('[data-sheet-trigger="offers"]');
+        if (trigger) {
+            const offersSheetTrigger = document.querySelector('#offers-sheet > button');
+            if (offersSheetTrigger) {
+                (offersSheetTrigger as HTMLElement).click();
+            }
+        }
+    });
 }
