@@ -1,13 +1,14 @@
+
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { LogOut, Shield, Wallet, X, CheckCircle, PhoneCall } from 'lucide-react';
-import type { User } from '@/lib/types';
+import type { User, Ride } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import Map from '@/components/app/Map';
 import {
     Sheet,
@@ -16,20 +17,8 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet"
+import { collection, query, where, limit, updateDoc, doc } from 'firebase/firestore';
 
-type CaptainDashboardPageProps = {
-    captain: User | null;
-    onLogout: () => void;
-};
-
-// Mock data for a ride request
-const mockRideRequest = {
-    id: 'R12345',
-    rider: 'Rahul',
-    pickup: 'Koramangala 4th Block',
-    destination: 'Indiranagar',
-    fare: '₹120',
-};
 
 const safetyFeatures = [
     {
@@ -51,22 +40,53 @@ const safetyFeatures = [
 
 type SheetContent = 'earnings' | 'safety' | null;
 
-export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashboardPageProps) {
+export default function CaptainDashboardPage({ captain, onLogout }: { captain: User | null; onLogout: () => void; }) {
     const [isOnline, setIsOnline] = useState(false);
-    const [showRequest, setShowRequest] = useState(false);
     const [activeSheet, setActiveSheet] = useState<SheetContent>(null);
+    const [activeRide, setActiveRide] = useState<Ride | null>(null);
+
     const { toast } = useToast();
-    const { auth } = useFirebase();
+    const { auth, firestore, user: firebaseUser } = useFirebase();
+
+    // Query for ride requests
+    const rideRequestsQuery = useMemoFirebase(() => {
+        if (!firestore || !isOnline) return null;
+        return query(
+            collection(firestore, 'rides'),
+            where('status', '==', 'SEARCHING'),
+            limit(1)
+        );
+    }, [firestore, isOnline]);
+    const { data: rideRequests } = useCollection(rideRequestsQuery);
+
+    // Query for the captain's current ride
+    const currentRideQuery = useMemoFirebase(() => {
+      if (!firestore || !firebaseUser?.uid) return null;
+      return query(
+        collection(firestore, 'rides'),
+        where('captainId', '==', firebaseUser.uid),
+        where('status', 'in', ['ACCEPTED', 'ARRIVED', 'STARTED'])
+      );
+    }, [firestore, firebaseUser]);
+    const { data: currentRides } = useCollection(currentRideQuery);
+
+
+    useEffect(() => {
+        if (currentRides && currentRides.length > 0) {
+            setActiveRide(currentRides[0]);
+        } else {
+            setActiveRide(null);
+        }
+    }, [currentRides]);
+
+    const potentialRideRequest = rideRequests && rideRequests.length > 0 ? rideRequests[0] : null;
 
     const handleOnlineToggle = (checked: boolean) => {
         setIsOnline(checked);
         if (checked) {
             toast({ title: "You are now online!", description: "Waiting for ride requests." });
-            // Simulate receiving a request after a delay
-            setTimeout(() => setShowRequest(true), 5000);
         } else {
             toast({ title: "You are now offline." });
-            setShowRequest(false);
         }
     };
     
@@ -81,16 +101,28 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
       }
     }
     
-    const handleAccept = () => {
-        toast({ title: "Ride Accepted!", description: `Picking up ${mockRideRequest.rider}.`});
-        setShowRequest(false);
+    const handleAccept = async () => {
+        if (!firestore || !firebaseUser || !potentialRideRequest) return;
+        
+        try {
+            const rideRef = doc(firestore, 'rides', potentialRideRequest.id);
+            await updateDoc(rideRef, {
+                status: 'ACCEPTED',
+                captainId: firebaseUser.uid,
+            });
+            toast({ title: "Ride Accepted!", description: `Picking up rider.`});
+            setActiveRide(potentialRideRequest);
+        } catch (error: any) {
+            toast({ variant: "destructive", title: "Could not accept ride.", description: error.message });
+        }
     };
 
     const handleDecline = () => {
         toast({ variant: "destructive", title: "Ride Declined" });
-        setShowRequest(false);
+        // In a real app, we might want to update the ride doc to show it was rejected by this captain.
+        // For this simulation, we'll just ignore it.
     };
-    
+
     const openSheet = (content: SheetContent) => {
         setActiveSheet(content);
     }
@@ -99,10 +131,23 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
         setActiveSheet(null);
     }
 
+    const updateRideStatus = async (newStatus: 'ARRIVED' | 'STARTED' | 'ENDED') => {
+        if (!firestore || !activeRide) return;
+        try {
+            const rideRef = doc(firestore, 'rides', activeRide.id);
+            await updateDoc(rideRef, { status: newStatus });
+            toast({ title: `Ride status updated to ${newStatus}` });
+        } catch (error: any) {
+             toast({ variant: "destructive", title: "Status update failed", description: error.message });
+        }
+    }
+
+    const showRequest = isOnline && potentialRideRequest && !activeRide;
+
     return (
         <Sheet open={!!activeSheet} onOpenChange={(isOpen) => !isOpen && closeSheet()}>
             <div className="h-screen w-screen relative overflow-hidden bg-background flex flex-col">
-                <Map stage={isOnline ? 'idle' : 'searching'} />
+                <Map stage={isOnline ? activeRide ? 'in_ride' : 'idle' : 'searching'} activeRide={activeRide} />
 
                 <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-start">
                     <Card className="flex items-center gap-3 p-2">
@@ -136,8 +181,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
                     </div>
                 )}
                 
-
-                {isOnline && showRequest && (
+                {showRequest && (
                     <div className="absolute inset-0 bg-black/70 z-10 flex items-end">
                         <Card className="w-full rounded-t-2xl bg-slate-800 border-slate-700 text-white">
                             <CardHeader className="text-center">
@@ -145,13 +189,35 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="text-left space-y-2">
-                                    <p><span className="font-semibold">From:</span> {mockRideRequest.pickup}</p>
-                                    <p><span className="font-semibold">To:</span> {mockRideRequest.destination}</p>
-                                    <p className="text-center text-3xl font-bold py-2">{mockRideRequest.fare}</p>
+                                    <p><span className="font-semibold">From:</span> {potentialRideRequest.pickupLocation}</p>
+                                    <p><span className="font-semibold">To:</span> {potentialRideRequest.dropLocation}</p>
+                                    <p className="text-center text-3xl font-bold py-2">₹{potentialRideRequest.estimatedFare}</p>
                                 </div>
                                 <div className="flex gap-4">
                                     <Button className="flex-1 h-14" variant="outline" onClick={handleDecline}>Decline</Button>
                                     <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700" onClick={handleAccept}>Accept</Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
+
+                {activeRide && (
+                    <div className="absolute inset-0 bg-black/70 z-10 flex items-end">
+                        <Card className="w-full rounded-t-2xl bg-slate-800 border-slate-700 text-white">
+                             <CardHeader className="text-center">
+                                <CardTitle>Ride In Progress</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                               <div className="text-left space-y-2">
+                                    <p><span className="font-semibold">From:</span> {activeRide.pickupLocation}</p>
+                                    <p><span className="font-semibold">To:</span> {activeRide.dropLocation}</p>
+                                    <p className="text-center text-xl font-bold py-2">Status: {activeRide.status}</p>
+                                </div>
+                                <div className="flex gap-4 flex-wrap">
+                                    {activeRide.status === 'ACCEPTED' && <Button className="flex-1" onClick={() => updateRideStatus('ARRIVED')}>Simulate Arrival</Button>}
+                                    {activeRide.status === 'ARRIVED' && <Button className="flex-1" onClick={() => updateRideStatus('STARTED')}>Simulate Start Trip (OTP)</Button>}
+                                    {activeRide.status === 'STARTED' && <Button className="flex-1" variant="destructive" onClick={() => updateRideStatus('ENDED')}>End Trip</Button>}
                                 </div>
                             </CardContent>
                         </Card>
@@ -175,50 +241,44 @@ export default function CaptainDashboardPage({ captain, onLogout }: CaptainDashb
             </div>
 
             <SheetContent side="bottom" className="rounded-t-2xl">
+                <SheetHeader>
+                     <SheetTitle>{activeSheet === 'earnings' ? "Today's Earnings" : "Captain's Safety Toolkit"}</SheetTitle>
+                </SheetHeader>
                 {activeSheet === 'earnings' && (
-                    <div>
-                        <SheetHeader>
-                            <SheetTitle>Today's Earnings</SheetTitle>
-                        </SheetHeader>
-                        <div className="py-4">
-                            <Card className="bg-primary text-primary-foreground text-center p-6">
-                                <p className="text-sm">Total Earnings</p>
-                                <p className="text-4xl font-bold">₹ 1,250.00</p>
+                    <div className="py-4">
+                        <Card className="bg-primary text-primary-foreground text-center p-6">
+                            <p className="text-sm">Total Earnings</p>
+                            <p className="text-4xl font-bold">₹ 1,250.00</p>
+                        </Card>
+                        <div className="grid grid-cols-2 gap-4 mt-4 text-center">
+                            <Card className="p-4">
+                                <p className="text-muted-foreground">Rides</p>
+                                <p className="text-2xl font-bold">12</p>
                             </Card>
-                            <div className="grid grid-cols-2 gap-4 mt-4 text-center">
-                                <Card className="p-4">
-                                    <p className="text-muted-foreground">Rides</p>
-                                    <p className="text-2xl font-bold">12</p>
-                                </Card>
-                                <Card className="p-4">
-                                    <p className="text-muted-foreground">Hours Online</p>
-                                    <p className="text-2xl font-bold">8.5</p>
-                                </Card>
-                            </div>
+                            <Card className="p-4">
+                                <p className="text-muted-foreground">Hours Online</p>
+                                <p className="text-2xl font-bold">8.5</p>
+                            </Card>
                         </div>
                     </div>
                 )}
                 {activeSheet === 'safety' && (
-                     <div>
-                        <SheetHeader>
-                            <SheetTitle>Captain's Safety Toolkit</SheetTitle>
-                        </SheetHeader>
-                         <div className="p-4 space-y-4">
-                            {safetyFeatures.map((feature, index) => (
-                                <Card key={index}>
-                                    <CardContent className="flex items-start gap-4 p-4">
-                                        <feature.icon className="h-8 w-8 text-primary mt-1 flex-shrink-0" />
-                                        <div>
-                                            <h3 className="text-lg font-semibold">{feature.title}</h3>
-                                            <p className="text-muted-foreground">{feature.description}</p>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
+                     <div className="p-4 space-y-4">
+                        {safetyFeatures.map((feature, index) => (
+                            <Card key={index}>
+                                <CardContent className="flex items-start gap-4 p-4">
+                                    <feature.icon className="h-8 w-8 text-primary mt-1 flex-shrink-0" />
+                                    <div>
+                                        <h3 className="text-lg font-semibold">{feature.title}</h3>
+                                        <p className="text-muted-foreground">{feature.description}</p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
                     </div>
                 )}
             </SheetContent>
         </Sheet>
     );
 }
+    

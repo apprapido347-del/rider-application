@@ -1,3 +1,4 @@
+
 /**
  * This ruleset enforces a multi-tiered security model for a ride-sharing application,
  * catering to three distinct roles: Riders, Captains, and Admins.
@@ -92,6 +93,10 @@ service cloud.firestore {
     function isRideParticipant(ride) {
       return request.auth.uid == ride.riderId || request.auth.uid == ride.captainId;
     }
+    
+    function isCaptain() {
+      return exists(/databases/$(database)/documents/captainProfiles/$(request.auth.uid));
+    }
 
     // --------------------------------------------------------------------
     // User Profiles
@@ -146,7 +151,8 @@ service cloud.firestore {
       allow get: if (isExistingDoc() && isRideParticipant(resource.data)) || isAdmin();
       allow list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.riderId == request.auth.uid;
-      allow update: if (isExistingDoc() && isRideParticipant(resource.data)) || isAdmin();
+      // Allow captain to accept the ride or participants to update it
+      allow update: if (isExistingDoc() && (isCaptain() || isRideParticipant(resource.data))) || isAdmin();
       allow delete: if isExistingDoc() && isRideParticipant(resource.data);
     }
 
@@ -171,3 +177,5 @@ service cloud.firestore {
 
   }
 }
+
+    

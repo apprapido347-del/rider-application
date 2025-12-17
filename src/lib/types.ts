@@ -1,3 +1,4 @@
+
 export type Screen =
   | 'splash'
   | 'role-selection'
@@ -33,17 +34,21 @@ export type User = {
 
 export type Ride = {
   id: string;
-  captain: {
+  captain?: {
     name: string;
     vehicle: string;
     rating: number;
     image: string;
   };
-  pickup: string;
-  destination: string;
-  fare: number;
+  captainId?: string;
+  pickup?: string; // For mock
+  pickupLocation?: string; // For firestore
+  destination?: string; // For mock
+  dropLocation?: string; // For firestore
+  fare?: number; // for mock
+  estimatedFare?: number; // for firestore
   service: 'Bike' | 'Auto' | 'Cab';
-  date: string;
+  date?: string;
   status?: RideStatus;
 };
 
@@ -57,3 +62,5 @@ export type Service = {
   fare: number;
   image?: string;
 };
+
+    
