@@ -3,7 +3,6 @@ import VehicleIcon from './VehicleIcon';
 import type { Ride, Service } from '@/lib/types';
 import { useEffect, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { GoogleMap, useLoadScript } from '@react-google-maps/api';
 
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
@@ -133,6 +132,23 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
   const filteredVehicles = showNearbyVehicles 
     ? vehicles.filter(v => stage === 'idle' || v.type === selectedService) 
     : [];
+    
+  const getStatusText = () => {
+      if (!activeRide || stage !== 'in_ride') return null;
+
+      switch(activeRide.status) {
+          case 'ACCEPTED':
+              return 'Captain is arriving in ~5 min';
+          case 'ARRIVED':
+              return 'Captain has arrived at your pickup location';
+          case 'STARTED':
+               return 'You are on your way';
+          default:
+              return null;
+      }
+  }
+  const statusText = getStatusText();
+
 
   return (
     <div className="relative h-full w-full">
@@ -144,11 +160,15 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
         allowFullScreen={false}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
-        className={cn(stage === 'searching' && "opacity-40 grayscale")}
+        className={cn((stage === 'idle' || stage === 'selecting_service') ? '' : 'grayscale opacity-80')}
       ></iframe>
       
       {/* User's location pin (Pickup) */}
-      <div className={cn("absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20", stage === 'searching' && 'hidden')}>
+      <div className={cn("absolute z-20", stage === 'searching' ? 'hidden' : '', {
+          'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2': !showCaptain,
+          'top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2': showCaptain && (activeRide?.status === 'ACCEPTED' || activeRide?.status === 'ARRIVED'),
+          'top-[20%] left-[20%] -translate-x-1/2 -translate-y-1/2': showCaptain && activeRide?.status === 'STARTED'
+      })}>
         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-lg"></div>
         <div className="w-8 h-8 bg-green-500/20 rounded-full absolute -top-2 -left-2 animate-ping"></div>
       </div>
@@ -198,6 +218,21 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
       {showCaptain && (
         <div className="absolute transition-all duration-100 ease-linear pointer-events-none z-20" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
             <VehicleIcon service={activeRide!.service} />
+        </div>
+      )}
+
+      {/* Status Text on Map */}
+       {statusText && (
+        <div 
+          className="absolute z-20 bg-background/80 backdrop-blur-sm p-2 px-4 rounded-full shadow-lg font-semibold"
+          style={{
+            top: `calc(${captainPosition.y}% - 50px)`,
+            left: '50%',
+            transform: `translateX(-50%)`,
+            transition: 'top 0.1s linear'
+          }}
+        >
+          {statusText}
         </div>
       )}
     </div>

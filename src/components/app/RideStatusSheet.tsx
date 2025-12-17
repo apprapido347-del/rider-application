@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Phone, MessageCircle, ShieldAlert, Star } from 'lucide-react';
 import type { Ride } from '@/lib/types';
@@ -12,26 +12,11 @@ type RideStatusSheetProps = {
 };
 
 export default function RideStatusSheet({ ride, onCancel }: RideStatusSheetProps) {
-    const [headerText, setHeaderText] = useState("Captain is arriving in ~5 min");
-    const [pin, setPin] = useState("1234");
-    
-    useEffect(() => {
-        if (ride.status === 'ARRIVED') {
-            setHeaderText("Captain has arrived at your pickup location");
-        } else if (ride.status === 'STARTED') {
-            setHeaderText("You are on your way to the destination");
-        } else if (ride.status === 'ACCEPTED') {
-             setHeaderText("Captain is arriving in ~5 min");
-        }
-    }, [ride.status]);
-
+    const [pin] = useState("1234");
 
     return (
         <div className="absolute bottom-0 left-0 right-0 z-10">
             <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
-                <CardHeader className="text-center bg-secondary/30 rounded-t-2xl">
-                    <CardTitle>{headerText}</CardTitle>
-                </CardHeader>
                 <CardContent className="p-4 space-y-4">
                     <div className="flex items-center justify-between p-4 bg-secondary rounded-lg">
                         <div>
