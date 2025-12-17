@@ -5,8 +5,6 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Phone, MessageCircle, ShieldAlert, Star } from 'lucide-react';
 import type { Ride } from '@/lib/types';
 import { useEffect, useState } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { useFirebase } from '@/firebase';
 
 type RideStatusSheetProps = {
   ride: Ride;
@@ -14,7 +12,6 @@ type RideStatusSheetProps = {
 };
 
 export default function RideStatusSheet({ ride, onCancel }: RideStatusSheetProps) {
-    const { firestore } = useFirebase();
     const [headerText, setHeaderText] = useState("Captain is arriving in ~5 min");
     const [pin, setPin] = useState("1234");
     
@@ -28,23 +25,6 @@ export default function RideStatusSheet({ ride, onCancel }: RideStatusSheetProps
         }
     }, [ride.status]);
 
-    const handleSimulateArrival = async () => {
-        if (!firestore) return;
-        const rideRef = doc(firestore, 'rides', ride.id);
-        await updateDoc(rideRef, { status: 'ARRIVED' });
-    }
-
-    const handleSimulateStartTrip = async () => {
-         if (!firestore) return;
-         const rideRef = doc(firestore, 'rides', ride.id);
-         await updateDoc(rideRef, { status: 'STARTED' });
-    }
-    
-    const handleSimulateEndTrip = async () => {
-        if (!firestore) return;
-        const rideRef = doc(firestore, 'rides', ride.id);
-        await updateDoc(rideRef, { status: 'ENDED' });
-    }
 
     return (
         <div className="absolute bottom-0 left-0 right-0 z-10">
@@ -90,13 +70,6 @@ export default function RideStatusSheet({ ride, onCancel }: RideStatusSheetProps
                         <Button variant="outline" className="border-accent text-accent hover:bg-accent/10">
                             <ShieldAlert className="mr-2" /> SOS
                         </Button>
-                    </div>
-
-                    {/* Temporary buttons for simulation */}
-                    <div className='flex gap-2 flex-wrap'>
-                     {ride.status === 'ACCEPTED' && <Button className="w-full" onClick={handleSimulateArrival}>Simulate Arrival</Button>}
-                     {ride.status === 'ARRIVED' && <Button className="w-full" onClick={handleSimulateStartTrip}>Simulate Start Trip (OTP Match)</Button>}
-                     {ride.status === 'STARTED' && <Button className="w-full" onClick={handleSimulateEndTrip}>Simulate End Trip</Button>}
                     </div>
                 </CardContent>
             </Card>

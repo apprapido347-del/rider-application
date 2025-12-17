@@ -111,7 +111,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                 captainId: firebaseUser.uid,
             });
             toast({ title: "Ride Accepted!", description: `Picking up rider.`});
-            setActiveRide(potentialRideRequest);
+            // The useCollection hook for currentRides will automatically update the state
         } catch (error: any) {
             toast({ variant: "destructive", title: "Could not accept ride.", description: error.message });
         }
