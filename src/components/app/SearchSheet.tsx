@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Clock, Heart, MapPin, Mic } from 'lucide-react';
+import { ArrowLeft, Clock, Heart, MapPin, Mic, LocateFixed } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -23,12 +23,31 @@ const recentSearches = [
 export default function SearchSheet({ onClose, onDestinationSelect }: SearchSheetProps) {
   const [pickup, setPickup] = useState('Your Current Location');
   const [destination, setDestination] = useState('');
+  const [isChoosingOnMap, setIsChoosingOnMap] = useState(false);
 
   const handleConfirm = () => {
     if (destination) {
       onDestinationSelect(pickup, destination);
     }
   };
+  
+  const handleMapSelect = () => {
+    if(isChoosingOnMap) {
+        onDestinationSelect(pickup, "Selected on Map");
+    } else {
+        setIsChoosingOnMap(true);
+    }
+  }
+
+  if (isChoosingOnMap) {
+    return (
+        <div className="absolute inset-x-0 bottom-0 z-30 p-4">
+             <Button onClick={handleMapSelect} className="w-full h-14 text-lg">
+                Confirm Destination
+            </Button>
+        </div>
+    );
+  }
 
   return (
     <div className="absolute inset-0 bg-background z-20 flex flex-col">
@@ -63,6 +82,14 @@ export default function SearchSheet({ onClose, onDestinationSelect }: SearchShee
       <Separator />
       <ScrollArea className="flex-1">
         <div className="p-4 space-y-6">
+            <button className="flex items-center text-left w-full gap-4 text-primary" onClick={handleMapSelect}>
+                <div className="p-2 bg-secondary rounded-full">
+                    <LocateFixed className="h-5 w-5"/>
+                </div>
+                <div>
+                    <p className="font-semibold">Choose on map</p>
+                </div>
+            </button>
           <section>
             <h3 className="font-semibold mb-4 text-muted-foreground">Saved Places</h3>
             <div className="space-y-4">

@@ -1,13 +1,16 @@
 'use client';
 import VehicleIcon from './VehicleIcon';
 import type { Ride, Service } from '@/lib/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { GoogleMap, useLoadScript } from '@react-google-maps/api';
 
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
   activeRide?: Ride | null;
   selectedService?: Service['id'];
+  center?: google.maps.LatLngLiteral | null;
+  onCenterChange?: () => void;
 };
 
 type Vehicle = {
@@ -32,9 +35,10 @@ const PICKUP_POS = { x: 50, y: 50 };
 const DESTINATION_POS = { x: 20, y: 20 };
 
 
-export default function Map({ stage, activeRide, selectedService }: MapProps) {
+export default function Map({ stage, activeRide, selectedService, center, onCenterChange }: MapProps) {
   const [captainPosition, setCaptainPosition] = useState({ x: CAPTAIN_START_POS.x, y: CAPTAIN_START_POS.y });
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
+  const mapRef = useRef<google.maps.Map | null>(null);
 
   useEffect(() => {
     // Simulate real-time vehicle movement for idle stage
@@ -114,6 +118,14 @@ export default function Map({ stage, activeRide, selectedService }: MapProps) {
     return () => cancelAnimationFrame(animationFrameId);
   }, [stage, activeRide]);
 
+  useEffect(() => {
+    if (mapRef.current && center) {
+        mapRef.current.panTo(center);
+        onCenterChange?.();
+    }
+  }, [center, onCenterChange]);
+
+
   const showPickupToDestinationRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
   const showCaptain = stage === 'in_ride' && activeRide;
   
@@ -132,14 +144,26 @@ export default function Map({ stage, activeRide, selectedService }: MapProps) {
         allowFullScreen={false}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
-        className={cn((stage === 'idle' || stage === 'selecting_service') ? 'grayscale-0' : 'grayscale opacity-80')}
+        className={cn(stage === 'searching' && "opacity-40 grayscale")}
       ></iframe>
       
       {/* User's location pin (Pickup) */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+      <div className={cn("absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20", stage === 'searching' && 'hidden')}>
         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-lg"></div>
         <div className="w-8 h-8 bg-green-500/20 rounded-full absolute -top-2 -left-2 animate-ping"></div>
       </div>
+
+      {/* Destination selection pin */}
+      {stage === 'searching' && (
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[100%] z-20 pointer-events-none">
+            <div className="flex flex-col items-center">
+                <div className="p-2 bg-red-500 text-white rounded-md text-xs font-bold shadow-lg">Drop</div>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#ef4444" className="-mt-1">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+        </div>
+      )}
 
       {/* Nearby vehicles */}
       {showNearbyVehicles && filteredVehicles.map(vehicle => (

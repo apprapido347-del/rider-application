@@ -9,19 +9,12 @@ import RideStatusSheet from './RideStatusSheet';
 import TripSummarySheet from './TripSummarySheet';
 import SideMenu from './SideMenu';
 import { Button } from '@/components/ui/button';
-import { Menu, User } from 'lucide-react';
+import { Menu, User, Crosshair } from 'lucide-react';
 import type { Ride, Screen, Service, User as UserType } from '@/lib/types';
 import { smartDispatchCaptainMatching } from '@/ai/flows/smart-dispatch-captain-matching';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-
-type HomePageProps = {
-  user: UserType | null;
-  onRideComplete: (ride: Ride) => void;
-  navigateTo: (screen: Screen) => void;
-  handleLogout: () => void;
-};
 
 type Stage = 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
 
@@ -31,6 +24,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   const [destination, setDestination] = useState('');
   const [activeRideId, setActiveRideId] = useState<string | null>(null);
   const [selectedService, setSelectedService] = useState<Service['id']>('Bike');
+  const [mapCenter, setMapCenter] = useState<google.maps.LatLngLiteral | null>(null);
   
   const { toast } = useToast();
   const { firestore, user: firebaseUser } = useFirebase();
@@ -173,11 +167,33 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     }
   }
 
+  const handleCenterMap = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setMapCenter({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+          toast({ title: 'Location centered!' });
+        },
+        () => {
+          toast({
+            variant: 'destructive',
+            title: 'Could not get location',
+            description: 'Please enable location services.',
+          });
+        }
+      );
+    }
+  };
+
+
   const rideForSheet = getRideForSheet();
 
   return (
     <div className="h-screen w-screen relative overflow-hidden bg-background">
-      <Map stage={stage} activeRide={rideForSheet} selectedService={selectedService} />
+      <Map stage={stage} activeRide={rideForSheet} selectedService={selectedService} center={mapCenter} onCenterChange={() => setMapCenter(null)}/>
 
       {stage !== 'searching' && stage !== 'selecting_service' && (
         <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center">
@@ -193,11 +209,18 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
       )}
 
       {stage === 'idle' && (
-        <div className="absolute bottom-0 left-0 right-0 p-4">
-            <Button className="w-full h-14 text-lg rounded-xl shadow-lg" onClick={() => setStage('searching')}>
-                Where to?
-            </Button>
-        </div>
+         <>
+            <div className="absolute bottom-28 right-4 z-10">
+                <Button variant="ghost" size="icon" className="h-14 w-14 bg-card rounded-full shadow-lg" onClick={handleCenterMap}>
+                    <Crosshair className="h-7 w-7" />
+                </Button>
+            </div>
+            <div className="absolute bottom-0 left-0 right-0 p-4">
+                <Button className="w-full h-14 text-lg rounded-xl shadow-lg" onClick={() => setStage('searching')}>
+                    Where to?
+                </Button>
+            </div>
+        </>
       )}
 
       {stage === 'searching' && (
