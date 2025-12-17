@@ -6,15 +6,16 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Screen } from '@/lib/types';
-import { signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
+import type { Screen, User } from '@/lib/types';
+import { signInAnonymously, signInWithEmailAndPassword, User as FirebaseUser } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 
 type AdminLoginPageProps = {
   navigateTo: (screen: Screen) => void;
+  onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
 };
 
-export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
+export default function AdminLoginPage({ navigateTo, onLoginSuccess }: AdminLoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,14 +31,16 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
     setIsSubmitting(true);
     try {
       // In a real app, you would check if the user is in the 'admins' collection in Firestore.
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
       toast({
         title: "Login Successful",
         description: "Redirecting to the admin dashboard...",
       });
-      // This is where you would navigate to the admin dashboard
-      // navigateTo('admin-dashboard');
+      
+      const adminUser: User = { name: userCredential.user.email || 'Admin', email: userCredential.user.email || '', phone: '' };
+      onLoginSuccess(adminUser, userCredential.user);
+
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -56,12 +59,13 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
     }
     setIsSubmitting(true);
     try {
-      await signInAnonymously(auth);
+      const userCredential = await signInAnonymously(auth);
       toast({
         title: "Guest Login Successful",
         description: "Redirecting to the admin dashboard...",
       });
-       // navigateTo('admin-dashboard');
+       const guestUser: User = { name: 'Guest Admin', email: '', phone: '' };
+       onLoginSuccess(guestUser, userCredential.user);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -74,17 +78,17 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-secondary/30 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
       <Card className="w-full max-w-sm shadow-2xl">
         <form onSubmit={handleAdminLogin}>
           <CardHeader className="relative items-center text-center pt-10">
             <Button variant="ghost" size="icon" onClick={() => navigateTo('role-selection')} className="absolute top-4 left-4">
                 <ArrowLeft />
             </Button>
-            <div className="p-3 bg-primary/10 rounded-full w-fit">
-              <LayoutDashboard className="h-8 w-8 text-primary" />
+            <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full w-fit">
+              <LayoutDashboard className="h-8 w-8 text-blue-600 dark:text-blue-400" />
             </div>
-            <CardTitle className="pt-2">Admin Login</CardTitle>
+            <CardTitle className="pt-2 text-2xl">Admin Login</CardTitle>
             <CardDescription>Access the management dashboard</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 px-6 pb-4">
@@ -97,6 +101,7 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className="h-12"
               />
             </div>
             <div className="space-y-2">
@@ -108,11 +113,12 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                className="h-12"
               />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4 p-6">
-            <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
+            <Button type="submit" className="w-full h-12 text-base bg-blue-600 hover:bg-blue-700 text-white" disabled={isSubmitting}>
               {isSubmitting ? 'Logging in...' : 'Login'}
             </Button>
             <div className="relative w-full flex items-center justify-center">
@@ -126,7 +132,7 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
             <Button variant="outline" className="w-full h-12 text-base" onClick={handleGuestLogin} disabled={isSubmitting}>
               {isSubmitting ? "Logging in..." : "Continue as Guest"}
             </Button>
-            <Button variant="link" className="text-sm">
+            <Button variant="link" className="text-sm text-blue-600 dark:text-blue-400">
               Forgot Password?
             </Button>
           </CardFooter>

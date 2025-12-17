@@ -6,6 +6,7 @@ import RoleSelectionPage from '@/components/app/RoleSelectionPage';
 import LoginPage from '@/components/app/LoginPage';
 import CaptainLoginPage from '@/components/app/CaptainLoginPage';
 import AdminLoginPage from '@/app/admin/page';
+import AdminDashboardPage from '@/app/admin/dashboard/page';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
 import RideHistoryPage from '@/app/ride-history/page';
@@ -56,7 +57,14 @@ function App() {
            if (storedUser && storedRole) {
              setAppUser(JSON.parse(storedUser));
              setUserRole(storedRole);
-             setCurrentScreen(storedRole === 'captain' ? 'captain-dashboard' : 'home');
+             if (storedRole === 'captain') {
+                setCurrentScreen('captain-dashboard');
+             } else if (storedRole === 'admin') {
+                setCurrentScreen('admin-dashboard');
+             }
+              else {
+                setCurrentScreen('home');
+             }
            } else {
              // This case might happen if local storage is cleared but Firebase session persists
              setCurrentScreen('role-selection'); 
@@ -108,7 +116,10 @@ function App() {
      }
     if (userRole === 'captain') {
       setCurrentScreen('captain-dashboard');
-    } else {
+    } else if (userRole === 'admin') {
+      setCurrentScreen('admin-dashboard');
+    }
+    else {
       setCurrentScreen('permissions');
     }
   }, [userRole]);
@@ -173,7 +184,9 @@ function App() {
       case 'captain-login':
         return <CaptainLoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} />;
       case 'admin-login':
-        return <AdminLoginPage navigateTo={navigateTo} />;
+        return <AdminLoginPage navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
+      case 'admin-dashboard':
+        return <AdminDashboardPage user={appUser} onLogout={onLogout} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
@@ -212,6 +225,9 @@ function App() {
          if (firebaseUser) {
           if (userRole === 'captain') {
             return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
+          }
+          if (userRole === 'admin') {
+            return <AdminDashboardPage user={appUser} onLogout={onLogout} />;
           }
           return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
         }

@@ -22,7 +22,8 @@ export type Screen =
   | 'my-rating'
   | 'otp-verified'
   | 'details'
-  | 'captain-dashboard';
+  | 'captain-dashboard'
+  | 'admin-dashboard';
 
 export type User = {
   phone: string;
