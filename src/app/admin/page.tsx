@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Screen } from '@/lib/types';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 
 type AdminLoginPageProps = {
@@ -29,9 +29,8 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
     }
     setIsSubmitting(true);
     try {
-      // For now, we'll simulate a successful login.
       // In a real app, you would check if the user is in the 'admins' collection in Firestore.
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await signInWithEmailAndPassword(auth, email, password);
       
       toast({
         title: "Login Successful",
@@ -49,6 +48,30 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
       setIsSubmitting(false);
     }
   };
+
+  const handleGuestLogin = async () => {
+    if (!auth) {
+      toast({ variant: 'destructive', title: "Error", description: "Authentication service not available." });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await signInAnonymously(auth);
+      toast({
+        title: "Guest Login Successful",
+        description: "Redirecting to the admin dashboard...",
+      });
+       // navigateTo('admin-dashboard');
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Guest Login Failed',
+        description: "Could not log in as guest. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-secondary/30 p-4">
@@ -91,6 +114,17 @@ export default function AdminLoginPage({ navigateTo }: AdminLoginPageProps) {
           <CardFooter className="flex flex-col gap-4 p-6">
             <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
               {isSubmitting ? 'Logging in...' : 'Login'}
+            </Button>
+            <div className="relative w-full flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t"></span>
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
+            <Button variant="outline" className="w-full h-12 text-base" onClick={handleGuestLogin} disabled={isSubmitting}>
+              {isSubmitting ? "Logging in..." : "Continue as Guest"}
             </Button>
             <Button variant="link" className="text-sm">
               Forgot Password?
