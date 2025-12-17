@@ -6,32 +6,47 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Users, Bike, Car, DollarSign, Activity } from 'lucide-react';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useFirebase, useMemoFirebase } from '@/firebase';
+import { format } from 'date-fns';
 
 type AdminDashboardPageProps = {
   user: User | null;
   onLogout: () => void;
 };
 
-const kpis = [
-    { title: 'Total Users', value: '1,250', icon: Users, color: 'text-blue-500' },
-    { title: 'Online Captains', value: '78', icon: Bike, color: 'text-green-500' },
-    { title: 'Active Rides', value: '42', icon: Car, color: 'text-yellow-500' },
-    { title: 'Today\'s Revenue', value: '₹8,400', icon: DollarSign, color: 'text-purple-500' },
-];
-
-const recentRides = [
-    { id: 'RIDE789', rider: 'Priya Sharma', captain: 'Anil Kumar', status: 'Completed', fare: '₹150' },
-    { id: 'RIDE790', rider: 'Vikram Singh', captain: 'Sunita Devi', status: 'In Progress', fare: '₹220' },
-    { id: 'RIDE791', rider: 'Neha Reddy', captain: 'Ravi Teja', status: 'Cancelled', fare: '₹0' },
-];
-
-const recentUsers = [
-    { name: 'Sameer Khan', date: '2024-05-28 10:00 AM' },
-    { name: 'Divya Iyer', date: '2024-05-28 09:45 AM' },
-];
-
-
 export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPageProps) {
+  const { firestore } = useFirebase();
+
+  const userProfilesQuery = useMemoFirebase(() => 
+    firestore ? collection(firestore, 'userProfiles') : null, 
+  [firestore]);
+  const { data: userProfiles, isLoading: usersLoading } = useCollection(userProfilesQuery);
+
+  const captainProfilesQuery = useMemoFirebase(() =>
+    firestore ? collection(firestore, 'captainProfiles') : null,
+  [firestore]);
+  const { data: captainProfiles, isLoading: captainsLoading } = useCollection(captainProfilesQuery);
+  
+  const recentRidesQuery = useMemoFirebase(() => 
+    firestore ? query(collection(firestore, 'rides'), orderBy('startTime', 'desc'), limit(5)) : null,
+  [firestore]);
+  const { data: recentRides, isLoading: ridesLoading } = useCollection(recentRidesQuery);
+
+  const recentUsersQuery = useMemoFirebase(() =>
+    firestore ? query(collection(firestore, 'userProfiles'), orderBy('id'), limit(5)) : null,
+  [firestore]);
+  const { data: recentUsers, isLoading: recentUsersLoading } = useCollection(recentUsersQuery);
+
+
+  const kpis = [
+      { title: 'Total Users', value: usersLoading ? '...' : userProfiles?.length ?? 0, icon: Users, color: 'text-blue-500' },
+      { title: 'Total Captains', value: captainsLoading ? '...' : captainProfiles?.length ?? 0, icon: Bike, color: 'text-green-500' },
+      { title: 'Active Rides', value: '42', icon: Car, color: 'text-yellow-500' },
+      { title: 'Today\'s Revenue', value: '₹8,400', icon: DollarSign, color: 'text-purple-500' },
+  ];
+
   return (
     <AdminLayout user={user} onLogout={onLogout}>
       <div className="p-4 md:p-8 space-y-8">
@@ -71,25 +86,26 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
                          <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Rider</TableHead>
+                                    <TableHead>Rider ID</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead className="text-right">Fare</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {recentRides.map(ride => (
+                                {ridesLoading && <tr><TableCell colSpan={3}>Loading...</TableCell></tr>}
+                                {recentRides && recentRides.map(ride => (
                                     <TableRow key={ride.id}>
-                                        <TableCell>{ride.rider}</TableCell>
+                                        <TableCell className="font-medium truncate max-w-[100px]">{ride.riderId}</TableCell>
                                         <TableCell>
                                             <Badge variant={
-                                                ride.status === 'Completed' ? 'default' : ride.status === 'In Progress' ? 'secondary' : 'destructive'
+                                                ride.status === 'Completed' ? 'default' : ride.status === 'InProgress' ? 'secondary' : 'destructive'
                                             } className={
                                                 ride.status === 'Completed' ? 'bg-green-100 text-green-800' : 
-                                                ride.status === 'In Progress' ? 'bg-yellow-100 text-yellow-800' :
+                                                ride.status === 'InProgress' ? 'bg-yellow-100 text-yellow-800' :
                                                 'bg-red-100 text-red-800'
                                             }>{ride.status}</Badge>
                                         </TableCell>
-                                        <TableCell className="text-right">{ride.fare}</TableCell>
+                                        <TableCell className="text-right">₹{ride.estimatedFare}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -101,14 +117,15 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Name</TableHead>
-                                    <TableHead className="text-right">Join Date</TableHead>
+                                    <TableHead className="text-right">ID</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {recentUsers.map(user => (
-                                    <TableRow key={user.name}>
+                                {recentUsersLoading && <tr><TableCell colSpan={2}>Loading...</TableCell></tr>}
+                                {recentUsers && recentUsers.map(user => (
+                                    <TableRow key={user.id}>
                                         <TableCell>{user.name}</TableCell>
-                                        <TableCell className="text-right">{user.date}</TableCell>
+                                        <TableCell className="text-right truncate max-w-[150px]">{user.id}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
