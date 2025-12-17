@@ -14,10 +14,11 @@ const AutoIcon = () => (
     strokeLinecap="round"
     strokeLinejoin="round"
   >
-    <path d="M19 17h2v-5h-4v-2a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10h2" />
-    <path d="M12 17.5a2.5 2.5 0 0 1-5 0" />
-    <path d="M19 17.5a2.5 2.5 0 0 0-5 0" />
-    <path d="M5 8h3" />
+    <path d="M19 17h2v-5h-4V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7h2" />
+    <path d="m12 17-2.12 2.12" />
+    <path d="M10 17H2" />
+    <circle cx="17" cy="17" r="2" />
+    <circle cx="5" cy="17" r="2" />
   </svg>
 );
 
@@ -29,10 +30,10 @@ type VehicleIconProps = {
 
 export default function VehicleIcon({ service, className }: VehicleIconProps) {
   const iconProps = {
-    className: `h-6 w-6 text-primary-foreground`
+    className: `h-5 w-5 text-primary-foreground`
   };
 
-  const wrapperClass = `h-10 w-10 flex items-center justify-center bg-primary text-primary-foreground p-1.5 rounded-full shadow-lg ${className}`
+  const wrapperClass = `h-10 w-10 flex items-center justify-center bg-primary text-primary-foreground p-1.5 rounded-md ${className}`
   
   switch (service) {
     case 'Bike':
