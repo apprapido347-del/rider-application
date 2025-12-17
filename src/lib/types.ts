@@ -1,4 +1,6 @@
 
+import { GeoPoint } from 'firebase/firestore';
+
 export type Screen =
   | 'splash'
   | 'role-selection'
@@ -50,6 +52,7 @@ export type Ride = {
   service: 'Bike' | 'Auto' | 'Cab';
   date?: string;
   status?: RideStatus;
+  captainLocation?: GeoPoint;
 };
 
 export type RideStatus = 'SEARCHING' | 'ACCEPTED' | 'ARRIVED' | 'STARTED' | 'ENDED' | 'PAID' | 'CANCELLED';
@@ -63,4 +66,5 @@ export type Service = {
   image?: string;
 };
 
+    
     

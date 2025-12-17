@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -95,17 +96,6 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
         const docRef = await addDoc(ridesCollection, ridePayload);
         setActiveRideId(docRef.id);
         
-        // Simulate finding and assigning a captain
-        setTimeout(async () => {
-            if (!firestore) return;
-            const currentRideRef = doc(firestore, "rides", docRef.id);
-             await updateDoc(currentRideRef, { 
-                status: 'ACCEPTED',
-                captainId: 'C101',
-             });
-        }, 5000);
-
-
     } catch (error: any) {
         console.error("Booking process failed", error);
         toast({
@@ -171,6 +161,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
         service: rideData.service,
         date: new Date().toISOString(),
         status: rideData.status,
+        captainLocation: rideData.captainLocation,
     }
   }
 
@@ -252,3 +243,5 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     </div>
   );
 }
+
+    

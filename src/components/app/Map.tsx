@@ -1,8 +1,10 @@
+
 'use client';
 import VehicleIcon from './VehicleIcon';
 import type { Ride, Service } from '@/lib/types';
 import { useEffect, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { GeoPoint } from 'firebase/firestore';
 
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
@@ -29,16 +31,36 @@ const initialVehicles: Vehicle[] = [
   { id: 7, type: 'Cab', position: { top: 15, left: 60 }, rotation: 90 },
 ];
 
-const CAPTAIN_START_POS = { x: 80, y: 80 };
-const PICKUP_POS = { x: 50, y: 50 };
-const DESTINATION_POS = { x: 20, y: 20 };
+const KPHB_COORDS = { lat: 17.4948, lng: 78.3996 };
+const DEST_COORDS = { lat: 17.4483, lng: 78.3908 }; // A destination for simulation
 
+// Convert lat/lng to a percentage on the map for simulation
+const latLngToPercent = (lat: number, lng: number) => {
+    // These are simplified bounds for Hyderabad area for simulation
+    const minLat = 17.3, maxLat = 17.6;
+    const minLng = 78.3, maxLng = 78.6;
+    
+    const left = ((lng - minLng) / (maxLng - minLng)) * 100;
+    const top = 100 - (((lat - minLat) / (maxLat - minLat)) * 100);
+
+    return { x: left, y: top };
+}
+
+
+const PICKUP_POS = latLngToPercent(KPHB_COORDS.lat, KPHB_COORDS.lng);
+const DESTINATION_POS = latLngToPercent(DEST_COORDS.lat, DEST_COORDS.lng);
 
 export default function Map({ stage, activeRide, selectedService, center, onCenterChange }: MapProps) {
-  const [captainPosition, setCaptainPosition] = useState({ x: CAPTAIN_START_POS.x, y: CAPTAIN_START_POS.y });
   const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
   const mapRef = useRef<google.maps.Map | null>(null);
 
+  // Get captain's position from ride data if it exists
+  const captainLatLng = activeRide?.captainLocation instanceof GeoPoint 
+    ? { lat: activeRide.captainLocation.latitude, lng: activeRide.captainLocation.longitude } 
+    : null;
+
+  const captainPosition = captainLatLng ? latLngToPercent(captainLatLng.lat, captainLatLng.lng) : null;
+  
   useEffect(() => {
     // Simulate real-time vehicle movement for idle stage
     const movementInterval = setInterval(() => {
@@ -65,59 +87,6 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
 
 
   useEffect(() => {
-    let animationFrameId: number;
-
-    const animateToPickup = () => {
-      setCaptainPosition(prev => {
-        const dx = PICKUP_POS.x - prev.x;
-        const dy = PICKUP_POS.y - prev.y;
-        const dist = Math.sqrt(dx*dx + dy*dy);
-        if (dist < 1) {
-           if (activeRide?.status === 'ACCEPTED') {
-            // Arrived at pickup, can update status here in a real app
-           }
-           animationFrameId = requestAnimationFrame(animateToDestination);
-           return prev;
-        }
-        return {
-          x: prev.x + dx * 0.01,
-          y: prev.y + dy * 0.01,
-        };
-      });
-      animationFrameId = requestAnimationFrame(animateToPickup);
-    };
-    
-    const animateToDestination = () => {
-        setCaptainPosition(prev => {
-            const dx = DESTINATION_POS.x - prev.x;
-            const dy = DESTINATION_POS.y - prev.y;
-            const dist = Math.sqrt(dx*dx + dy*dy);
-            if (dist < 1) {
-                cancelAnimationFrame(animationFrameId); // Reached destination
-                return prev;
-            }
-            return {
-            x: prev.x + dx * 0.01,
-            y: prev.y + dy * 0.01,
-            };
-        });
-        animationFrameId = requestAnimationFrame(animateToDestination);
-    };
-
-    if (stage === 'in_ride' && activeRide) {
-       if (activeRide.status === 'ACCEPTED' || activeRide.status === 'ARRIVED') {
-            animationFrameId = requestAnimationFrame(animateToPickup);
-       } else if (activeRide.status === 'STARTED') {
-            animationFrameId = requestAnimationFrame(animateToDestination);
-       }
-    } else {
-      // Reset captain position when not in a ride
-      setCaptainPosition({ x: CAPTAIN_START_POS.x, y: CAPTAIN_START_POS.y });
-    }
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [stage, activeRide]);
-
-  useEffect(() => {
     if (mapRef.current && center) {
         mapRef.current.panTo(center);
         onCenterChange?.();
@@ -126,7 +95,7 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
 
 
   const showPickupToDestinationRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
-  const showCaptain = stage === 'in_ride' && activeRide;
+  const showCaptain = stage === 'in_ride' && activeRide && captainPosition;
   
   const showNearbyVehicles = stage === 'idle' || stage === 'selecting_service';
   const filteredVehicles = showNearbyVehicles 
@@ -149,6 +118,18 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
   }
   const statusText = getStatusText();
 
+  const userPinPosition = () => {
+    if (showCaptain && activeRide?.status === 'STARTED') {
+      return DESTINATION_POS; // User pin is now at destination
+    }
+    return PICKUP_POS; // Default at pickup
+  }
+
+  const userPinStyle = {
+    top: `${userPinPosition().y}%`,
+    left: `${userPinPosition().x}%`
+  }
+
 
   return (
     <div className="relative h-full w-full">
@@ -163,12 +144,8 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
         className={cn((stage === 'idle' || stage === 'selecting_service') ? '' : 'grayscale opacity-80')}
       ></iframe>
       
-      {/* User's location pin (Pickup) */}
-      <div className={cn("absolute z-20", stage === 'searching' ? 'hidden' : '', {
-          'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2': !showCaptain,
-          'top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2': showCaptain && (activeRide?.status === 'ACCEPTED' || activeRide?.status === 'ARRIVED'),
-          'top-[20%] left-[20%] -translate-x-1/2 -translate-y-1/2': showCaptain && activeRide?.status === 'STARTED'
-      })}>
+      {/* User's location pin (Pickup/Destination) */}
+      <div className={cn("absolute z-20 -translate-x-1/2 -translate-y-1/2", stage === 'searching' ? 'hidden' : '')} style={userPinStyle}>
         <div className="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-lg"></div>
         <div className="w-8 h-8 bg-green-500/20 rounded-full absolute -top-2 -left-2 animate-ping"></div>
       </div>
@@ -215,7 +192,7 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
       )}
 
       {/* Captain's vehicle */}
-      {showCaptain && (
+      {showCaptain && captainPosition && (
         <div className="absolute transition-all duration-100 ease-linear pointer-events-none z-20" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
             <VehicleIcon service={activeRide!.service} />
         </div>
@@ -224,13 +201,7 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
       {/* Status Text on Map */}
        {statusText && (
         <div 
-          className="absolute z-20 bg-background/80 backdrop-blur-sm p-2 px-4 rounded-full shadow-lg font-semibold"
-          style={{
-            top: `calc(${captainPosition.y}% - 50px)`,
-            left: '50%',
-            transform: `translateX(-50%)`,
-            transition: 'top 0.1s linear'
-          }}
+          className="absolute z-20 bg-background/80 backdrop-blur-sm p-2 px-4 rounded-full shadow-lg font-semibold top-20 left-1/2 -translate-x-1/2"
         >
           {statusText}
         </div>
@@ -238,3 +209,5 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
     </div>
   );
 }
+
+    

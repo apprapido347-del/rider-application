@@ -15,9 +15,9 @@ import {
     SheetContent,
     SheetHeader,
     SheetTitle,
-    SheetTrigger,
 } from "@/components/ui/sheet"
-import { collection, query, where, limit, updateDoc, doc } from 'firebase/firestore';
+import { collection, query, where, limit, updateDoc, doc, GeoPoint } from 'firebase/firestore';
+import { Input } from '@/components/ui/input';
 
 
 const safetyFeatures = [
@@ -44,9 +44,38 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
     const [isOnline, setIsOnline] = useState(false);
     const [activeSheet, setActiveSheet] = useState<SheetContent>(null);
     const [activeRide, setActiveRide] = useState<Ride | null>(null);
+    const [otp, setOtp] = useState('');
+    const [captainLocation, setCaptainLocation] = useState<GeoPoint>(new GeoPoint(17.4948, 78.3996)); // KPHB Initial
 
     const { toast } = useToast();
     const { auth, firestore, user: firebaseUser } = useFirebase();
+
+    // Simulate GPS updates when online
+    useEffect(() => {
+        let intervalId: NodeJS.Timeout;
+        if (isOnline && firestore && activeRide?.id) {
+            intervalId = setInterval(async () => {
+                // Simulate location change
+                const newLat = captainLocation.latitude + (Math.random() - 0.5) * 0.001;
+                const newLng = captainLocation.longitude + (Math.random() - 0.5) * 0.001;
+                const newLocation = new GeoPoint(newLat, newLng);
+                setCaptainLocation(newLocation);
+
+                // Update ride document with new location
+                const rideRef = doc(firestore, 'rides', activeRide.id);
+                try {
+                    await updateDoc(rideRef, {
+                        captainLocation: newLocation
+                    });
+                } catch (error) {
+                    console.error("Failed to update captain location:", error);
+                }
+
+            }, 5000); // Update every 5 seconds
+        }
+        return () => clearInterval(intervalId);
+    }, [isOnline, firestore, activeRide, captainLocation]);
+
 
     // Query for ride requests
     const rideRequestsQuery = useMemoFirebase(() => {
@@ -109,6 +138,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
             await updateDoc(rideRef, {
                 status: 'ACCEPTED',
                 captainId: firebaseUser.uid,
+                captainLocation: captainLocation, // Set initial location
             });
             toast({ title: "Ride Accepted!", description: `Picking up rider.`});
             // The useCollection hook for currentRides will automatically update the state
@@ -133,10 +163,20 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
     const updateRideStatus = async (newStatus: 'ARRIVED' | 'STARTED' | 'ENDED') => {
         if (!firestore || !activeRide) return;
+        
+        if (newStatus === 'STARTED') {
+            // Simple OTP check for simulation
+            if (otp !== '1234') {
+                toast({ variant: "destructive", title: "Invalid OTP", description: "The OTP entered is incorrect." });
+                return;
+            }
+        }
+
         try {
             const rideRef = doc(firestore, 'rides', activeRide.id);
             await updateDoc(rideRef, { status: newStatus });
             toast({ title: `Ride status updated to ${newStatus}` });
+            if (newStatus === 'STARTED') setOtp('');
         } catch (error: any) {
              toast({ variant: "destructive", title: "Status update failed", description: error.message });
         }
@@ -216,7 +256,21 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                                 </div>
                                 <div className="flex gap-4 flex-wrap">
                                     {activeRide.status === 'ACCEPTED' && <Button className="flex-1" onClick={() => updateRideStatus('ARRIVED')}>Simulate Arrival</Button>}
-                                    {activeRide.status === 'ARRIVED' && <Button className="flex-1" onClick={() => updateRideStatus('STARTED')}>Simulate Start Trip (OTP Match)</Button>}
+                                    
+                                    {activeRide.status === 'ARRIVED' && (
+                                        <div className='w-full flex flex-col gap-2'>
+                                            <Input 
+                                                type="text"
+                                                placeholder="Enter Rider's OTP"
+                                                value={otp}
+                                                onChange={(e) => setOtp(e.target.value)}
+                                                className="h-12 text-center text-xl tracking-[0.5em] bg-slate-700 border-slate-600 text-white placeholder:text-slate-400"
+                                                maxLength={4}
+                                            />
+                                            <Button className="flex-1" onClick={() => updateRideStatus('STARTED')} disabled={otp.length !== 4}>Start Trip (OTP Match)</Button>
+                                        </div>
+                                    )}
+
                                     {activeRide.status === 'STARTED' && <Button className="flex-1" variant="destructive" onClick={() => updateRideStatus('ENDED')}>End Trip</Button>}
                                 </div>
                             </CardContent>
@@ -281,4 +335,6 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
         </Sheet>
     );
 }
+    
+
     
