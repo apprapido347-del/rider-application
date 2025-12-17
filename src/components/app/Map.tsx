@@ -2,6 +2,7 @@
 import VehicleIcon from './VehicleIcon';
 import type { Ride, Service } from '@/lib/types';
 import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
@@ -132,7 +133,7 @@ export default function Map({ stage, activeRide, selectedService }: MapProps) {
         allowFullScreen={false}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
-        className={cn((stage === 'idle' || stage === 'selecting_service') ? 'grayscale-0' : 'grayscale opacity-80')}
+        className={cn("grayscale-0", (stage !== 'idle' && stage !== 'selecting_service') && 'grayscale opacity-80')}
       ></iframe>
       
       {/* User's location pin (Pickup) */}
