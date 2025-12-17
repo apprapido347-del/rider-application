@@ -172,7 +172,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                     </Card>
                 </header>
 
-                {!isOnline && (
+                {!isOnline && !activeRide && (
                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
                         <Card className="text-center p-6">
                             <h2 className="text-2xl font-bold mt-4">You're Offline</h2>
@@ -216,7 +216,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                                 </div>
                                 <div className="flex gap-4 flex-wrap">
                                     {activeRide.status === 'ACCEPTED' && <Button className="flex-1" onClick={() => updateRideStatus('ARRIVED')}>Simulate Arrival</Button>}
-                                    {activeRide.status === 'ARRIVED' && <Button className="flex-1" onClick={() => updateRideStatus('STARTED')}>Simulate Start Trip (OTP)</Button>}
+                                    {activeRide.status === 'ARRIVED' && <Button className="flex-1" onClick={() => updateRideStatus('STARTED')}>Simulate Start Trip (OTP Match)</Button>}
                                     {activeRide.status === 'STARTED' && <Button className="flex-1" variant="destructive" onClick={() => updateRideStatus('ENDED')}>End Trip</Button>}
                                 </div>
                             </CardContent>
