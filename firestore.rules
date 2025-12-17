@@ -144,7 +144,7 @@ service cloud.firestore {
      */
     match /rides/{rideId} {
       allow get: if (isExistingDoc() && isRideParticipant(resource.data)) || isAdmin();
-      allow list: if isAdmin();
+      allow list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.riderId == request.auth.uid;
       allow update: if isExistingDoc() && isRideParticipant(resource.data) && request.resource.data.riderId == resource.data.riderId && (resource.data.captainId == null || request.resource.data.captainId == resource.data.captainId);
       allow delete: if isExistingDoc() && isRideParticipant(resource.data);
