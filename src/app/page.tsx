@@ -5,6 +5,7 @@ import SplashScreen from '@/components/app/SplashScreen';
 import RoleSelectionPage from '@/components/app/RoleSelectionPage';
 import LoginPage from '@/components/app/LoginPage';
 import CaptainLoginPage from '@/components/app/CaptainLoginPage';
+import AdminLoginPage from '@/app/admin/page';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
 import RideHistoryPage from '@/app/ride-history/page';
@@ -85,6 +86,8 @@ function App() {
     }
     if (role === 'captain') {
       setCurrentScreen('captain-login');
+    } else if (role === 'admin') {
+      setCurrentScreen('admin-login');
     } else {
       setCurrentScreen('login');
     }
@@ -169,6 +172,8 @@ function App() {
         return <LoginPage onOtpVerified={handleOtpVerified} navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
       case 'captain-login':
         return <CaptainLoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} />;
+      case 'admin-login':
+        return <AdminLoginPage navigateTo={navigateTo} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':

@@ -3,6 +3,7 @@ export type Screen =
   | 'role-selection'
   | 'login'
   | 'captain-login'
+  | 'admin-login'
   | 'permissions'
   | 'home'
   | 'ride-history'
