@@ -212,6 +212,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
           destination={destination}
           onBack={() => setStage('searching')}
           onBook={handleBook}
+          navigateTo={navigateTo}
         />
       )}
       

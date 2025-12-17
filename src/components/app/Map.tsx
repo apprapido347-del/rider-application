@@ -34,7 +34,7 @@ export default function Map({ stage, activeRide }: MapProps) {
   useEffect(() => {
     // Simulate real-time vehicle movement for idle stage
     const movementInterval = setInterval(() => {
-      if (stage === 'idle') {
+      if (stage === 'idle' || stage === 'selecting_service') {
         setVehicles(prevVehicles =>
           prevVehicles.map(v => {
             const moveX = (Math.random() - 0.5) * 0.5;
@@ -124,7 +124,7 @@ export default function Map({ stage, activeRide }: MapProps) {
         allowFullScreen={false}
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
-        className="opacity-40 grayscale"
+        className="opacity-60"
       ></iframe>
       
       {/* User's location pin (Pickup) */}

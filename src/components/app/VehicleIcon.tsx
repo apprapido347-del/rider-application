@@ -14,15 +14,13 @@ const AutoIcon = () => (
     strokeLinecap="round"
     strokeLinejoin="round"
   >
-    <path d="M16 17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2h8v2z" />
-    <path d="M18 11V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v6" />
-    <path d="M6 11H2" />
-    <path d="M22 11h-4" />
-    <path d="M7 19H5" />
-    <path d="M19 19h-2" />
-    <path d="m9 5 3 6 3-6" />
+    <path d="M19 17h2v-5h-4v-2a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10h2" />
+    <path d="M12 17.5a2.5 2.5 0 0 1-5 0" />
+    <path d="M19 17.5a2.5 2.5 0 0 0-5 0" />
+    <path d="M5 8h3" />
   </svg>
 );
+
 
 type VehicleIconProps = {
   service: Service['id'];
