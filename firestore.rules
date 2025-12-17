@@ -106,7 +106,7 @@ service cloud.firestore {
      */
     match /userProfiles/{userId} {
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
+      allow list: if isSignedIn();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.id == resource.data.id;
       allow delete: if isOwner(userId) && isExistingDoc();
@@ -125,7 +125,7 @@ service cloud.firestore {
      */
     match /captainProfiles/{captainId} {
       allow get: if isOwner(captainId) || isAdmin();
-      allow list: if isAdmin();
+      allow list: if isSignedIn();
       allow create: if isOwner(captainId) && request.resource.data.id == captainId;
       allow update: if isOwner(captainId) && isExistingDoc() && request.resource.data.id == resource.data.id;
       allow delete: if isOwner(captainId) && isExistingDoc();
