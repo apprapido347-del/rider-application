@@ -82,7 +82,7 @@ service cloud.firestore {
      * Access is granted if a document with the user's UID exists in the adminPanel collection.
      */
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/adminPanel/$(request.auth.uid));
+      return exists(/databases/$(database)/documents/adminPanel/$(request.auth.uid));
     }
     
     /**
