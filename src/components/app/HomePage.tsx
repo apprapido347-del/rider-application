@@ -11,12 +11,19 @@ import SideMenu from './SideMenu';
 import { Button } from '@/components/ui/button';
 import { Menu, User, Crosshair } from 'lucide-react';
 import type { Ride, Screen, Service, User as UserType } from '@/lib/types';
-import { smartDispatchCaptainMatching } from '@/ai/flows/smart-dispatch-captain-matching';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 type Stage = 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
+
+type HomePageProps = {
+    user: UserType | null;
+    onRideComplete: (ride: Ride) => void;
+    navigateTo: (screen: Screen) => void;
+    handleLogout: () => void;
+};
+
 
 export default function HomePage({ user, onRideComplete, navigateTo, handleLogout }: HomePageProps) {
   const [stage, setStage] = useState<Stage>('idle');
@@ -168,24 +175,13 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   }
 
   const handleCenterMap = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setMapCenter({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          });
-          toast({ title: 'Location centered!' });
-        },
-        () => {
-          toast({
-            variant: 'destructive',
-            title: 'Could not get location',
-            description: 'Please enable location services.',
-          });
-        }
-      );
-    }
+    // Set map center to a dummy location: KPHB, Telangana
+    const kphbLocation = {
+      lat: 17.4948,
+      lng: 78.3996,
+    };
+    setMapCenter(kphbLocation);
+    toast({ title: 'Showing KPHB, Telangana' });
   };
 
 
