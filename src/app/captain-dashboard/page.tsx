@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, Shield, Wallet, X, CheckCircle, PhoneCall } from 'lucide-react';
+import { LogOut, Shield, Wallet, X, CheckCircle, PhoneCall, User as UserIcon } from 'lucide-react';
 import type { User, Ride } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import Map from '@/components/app/Map';
 import {
     Sheet,
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sheet"
 import { collection, query, where, limit, updateDoc, doc, GeoPoint } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
+import VehicleIcon from '@/components/app/VehicleIcon';
 
 
 const safetyFeatures = [
@@ -38,11 +39,11 @@ const safetyFeatures = [
     }
 ];
 
-type SheetContent = 'earnings' | 'safety' | null;
+type SheetContentType = 'earnings' | 'safety' | 'profile' | null;
 
 export default function CaptainDashboardPage({ captain, onLogout }: { captain: User | null; onLogout: () => void; }) {
     const [isOnline, setIsOnline] = useState(false);
-    const [activeSheet, setActiveSheet] = useState<SheetContent>(null);
+    const [activeSheet, setActiveSheet] = useState<SheetContentType>(null);
     const [activeRide, setActiveRide] = useState<Ride | null>(null);
     const [otp, setOtp] = useState('');
     const [captainLocation, setCaptainLocation] = useState<GeoPoint>(new GeoPoint(17.4948, 78.3996)); // KPHB Initial
@@ -50,6 +51,12 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
     const { toast } = useToast();
     const { auth, firestore, user: firebaseUser } = useFirebase();
     
+    const captainProfileRef = useMemoFirebase(() =>
+        firestore && firebaseUser ? doc(firestore, 'captainProfiles', firebaseUser.uid) : null,
+        [firestore, firebaseUser]
+    );
+    const { data: captainProfile } = useDoc(captainProfileRef);
+
     // Function to update captain's status and location in Firestore
     const updateCaptainStatusInFirestore = async (online: boolean) => {
         if (!firestore || !firebaseUser?.uid) return;
@@ -177,7 +184,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
         // For this simulation, we'll just ignore it.
     };
 
-    const openSheet = (content: SheetContent) => {
+    const openSheet = (content: SheetContentType) => {
         setActiveSheet(content);
     }
     
@@ -306,7 +313,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                     </div>
                 )}
                 
-                <footer className="absolute bottom-0 left-0 right-0 grid grid-cols-3 gap-2 p-2 bg-slate-900 border-t border-slate-700">
+                <footer className="absolute bottom-0 left-0 right-0 grid grid-cols-4 gap-2 p-2 bg-slate-900 border-t border-slate-700">
                     <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={() => openSheet('earnings')}>
                         <Wallet className="h-6 w-6"/>
                         <span className="text-xs">Earnings</span>
@@ -314,6 +321,10 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                      <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={() => openSheet('safety')}>
                         <Shield className="h-6 w-6"/>
                         <span className="text-xs">Safety</span>
+                    </Button>
+                    <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={() => openSheet('profile')}>
+                        <UserIcon className="h-6 w-6"/>
+                        <span className="text-xs">Profile</span>
                     </Button>
                     <Button variant="ghost" className="flex flex-col h-auto p-2 gap-1 text-slate-400 hover:bg-slate-800 hover:text-white" onClick={handleLogoutClick}>
                         <LogOut className="h-6 w-6"/>
@@ -324,7 +335,11 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
             <SheetContent side="bottom" className="rounded-t-2xl">
                 <SheetHeader>
-                     <SheetTitle>{activeSheet === 'earnings' ? "Today's Earnings" : "Captain's Safety Toolkit"}</SheetTitle>
+                     <SheetTitle>
+                        {activeSheet === 'earnings' && "Today's Earnings"}
+                        {activeSheet === 'safety' && "Captain's Safety Toolkit"}
+                        {activeSheet === 'profile' && "Captain Profile"}
+                     </SheetTitle>
                 </SheetHeader>
                 {activeSheet === 'earnings' && (
                     <div className="py-4">
@@ -359,10 +374,38 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                         ))}
                     </div>
                 )}
+                {activeSheet === 'profile' && (
+                     <div className="p-4 space-y-4">
+                        <Card>
+                            <CardContent className="p-6 text-center">
+                                <Avatar className="h-24 w-24 mx-auto mb-4">
+                                    <AvatarFallback className="text-3xl">{captain?.name?.charAt(0) || 'C'}</AvatarFallback>
+                                </Avatar>
+                                <h2 className="text-2xl font-bold">{captain?.name}</h2>
+                                <p className="text-muted-foreground">{captain?.email}</p>
+                                <p className="text-muted-foreground">{captain?.phone}</p>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Vehicle Information</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex items-center gap-4">
+                                {captainProfile?.vehicleType && <VehicleIcon service={captainProfile.vehicleType} className="h-16 w-16" />}
+                                <div>
+                                    <p className="text-lg font-semibold">{captainProfile?.vehicleType}</p>
+                                    <p className="text-muted-foreground">KA 01 AB 1234</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
             </SheetContent>
         </Sheet>
     );
 }
+    
+
     
 
     
