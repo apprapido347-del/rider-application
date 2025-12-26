@@ -7,6 +7,7 @@ import LoginPage from '@/components/app/LoginPage';
 import CaptainLoginPage from '@/components/app/CaptainLoginPage';
 import AdminLoginPage from '@/app/admin/page';
 import AdminDashboardPage from '@/app/admin/dashboard/page';
+import AdminCaptainsPage from '@/app/admin/captains/page';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
 import RideHistoryPage from '@/app/ride-history/page';
@@ -202,7 +203,9 @@ function App() {
       case 'admin-login':
         return <AdminLoginPage navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
       case 'admin-dashboard':
-        return <AdminDashboardPage user={appUser} onLogout={onLogout} />;
+        return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo}/>;
+      case 'admin-captains':
+        return <AdminCaptainsPage user={appUser} onLogout={onLogout} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
@@ -247,7 +250,7 @@ function App() {
             return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
           }
           if (userRole === 'admin') {
-            return <AdminDashboardPage user={appUser} onLogout={onLogout} />;
+            return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} />;
           }
           return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
         }

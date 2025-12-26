@@ -111,12 +111,18 @@
                 "latitude": { "type": "number" },
                 "longitude": { "type": "number" }
             }
+        },
+        "status": {
+            "type": "string",
+            "description": "The captain's approval status.",
+            "enum": ["pending", "approved", "blocked"]
         }
       },
       "required": [
         "id",
         "phoneNumber",
-        "vehicleType"
+        "vehicleType",
+        "status"
       ]
     },
     "Ride": {

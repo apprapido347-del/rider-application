@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { LogOut, Shield, Wallet, X, CheckCircle, PhoneCall, User as UserIcon } from 'lucide-react';
-import type { User, Ride } from '@/lib/types';
+import type { User, Ride, CaptainProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import Map from '@/components/app/Map';
@@ -19,6 +19,7 @@ import {
 import { collection, query, where, limit, updateDoc, doc, GeoPoint } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import VehicleIcon from '@/components/app/VehicleIcon';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 const safetyFeatures = [
@@ -55,7 +56,9 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
         firestore && firebaseUser ? doc(firestore, 'captainProfiles', firebaseUser.uid) : null,
         [firestore, firebaseUser]
     );
-    const { data: captainProfile } = useDoc(captainProfileRef);
+    const { data: captainProfile, isLoading: isCaptainProfileLoading } = useDoc<CaptainProfile>(captainProfileRef);
+    
+    const isApproved = captainProfile?.status === 'approved';
 
     // Function to update captain's status and location in Firestore
     const updateCaptainStatusInFirestore = async (online: boolean) => {
@@ -108,13 +111,14 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
     // Query for ride requests
     const rideRequestsQuery = useMemoFirebase(() => {
-        if (!firestore || !isOnline || activeRide) return null; // Don't look for new rides if already busy
+        if (!firestore || !isOnline || activeRide || !captainProfile?.vehicleType) return null;
         return query(
             collection(firestore, 'rides'),
             where('status', '==', 'SEARCHING'),
+            where('service', '==', captainProfile.vehicleType),
             limit(1)
         );
-    }, [firestore, isOnline, activeRide]);
+    }, [firestore, isOnline, activeRide, captainProfile?.vehicleType]);
     const { data: rideRequests } = useCollection(rideRequestsQuery);
 
     // Query for the captain's current ride
@@ -140,6 +144,10 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
     const potentialRideRequest = rideRequests && rideRequests.length > 0 ? rideRequests[0] : null;
 
     const handleOnlineToggle = (checked: boolean) => {
+        if (!isApproved) {
+            toast({ variant: "destructive", title: "Not Approved", description: "Your profile is pending admin approval." });
+            return;
+        }
         setIsOnline(checked);
         updateCaptainStatusInFirestore(checked); // Update Firestore on toggle
         if (checked) {
@@ -219,6 +227,47 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
     const showRequest = isOnline && potentialRideRequest && !activeRide;
 
+    const renderApprovalStatus = () => {
+        if (isCaptainProfileLoading) {
+            return (
+                <Card className="text-center p-6">
+                    <h2 className="text-2xl font-bold mt-4">Loading Profile...</h2>
+                </Card>
+            );
+        }
+        
+        switch (captainProfile?.status) {
+            case 'pending':
+                return (
+                    <Alert variant="default" className="bg-yellow-100 border-yellow-200 text-yellow-800 dark:bg-yellow-900/30 dark:border-yellow-800 dark:text-yellow-200">
+                        <AlertTitle>Profile Pending Approval</AlertTitle>
+                        <AlertDescription>Your profile is under review by the admin. You cannot go online until it's approved.</AlertDescription>
+                    </Alert>
+                );
+            case 'blocked':
+                 return (
+                    <Alert variant="destructive">
+                        <AlertTitle>Profile Blocked</AlertTitle>
+                        <AlertDescription>Your account has been blocked. Please contact support for more information.</AlertDescription>
+                    </Alert>
+                );
+            case 'approved':
+                return (
+                     <Card className="text-center p-6">
+                        <h2 className="text-2xl font-bold mt-4">You're Offline</h2>
+                        <p className="text-slate-400">Go online to start receiving ride requests.</p>
+                    </Card>
+                );
+            default:
+                 return (
+                     <Card className="text-center p-6">
+                        <h2 className="text-2xl font-bold mt-4">Profile Status Unknown</h2>
+                        <p className="text-slate-400">Could not determine profile status.</p>
+                    </Card>
+                );
+        }
+    }
+
     return (
         <Sheet open={!!activeSheet} onOpenChange={(isOpen) => !isOpen && closeSheet()}>
             <div className="h-screen w-screen relative overflow-hidden bg-background flex flex-col">
@@ -239,8 +288,8 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                     </Card>
                     <Card className="p-2">
                         <div className="flex items-center gap-2">
-                            <Switch checked={isOnline} onCheckedChange={handleOnlineToggle} id="online-switch" />
-                            <label htmlFor="online-switch" className="text-sm font-medium cursor-pointer">
+                            <Switch checked={isOnline} onCheckedChange={handleOnlineToggle} id="online-switch" disabled={!isApproved}/>
+                            <label htmlFor="online-switch" className={`text-sm font-medium ${!isApproved ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
                                 Go Online
                             </label>
                         </div>
@@ -249,10 +298,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
                 {!isOnline && !activeRide && (
                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
-                        <Card className="text-center p-6">
-                            <h2 className="text-2xl font-bold mt-4">You're Offline</h2>
-                            <p className="text-slate-400">Go online to start receiving ride requests.</p>
-                        </Card>
+                        {renderApprovalStatus()}
                     </div>
                 )}
                 

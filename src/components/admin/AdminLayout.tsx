@@ -1,6 +1,6 @@
 'use client';
 
-import type { User } from '@/lib/types';
+import type { User, Screen } from '@/lib/types';
 import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -38,17 +38,19 @@ import {
   Bell,
   Settings,
 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 
 type AdminLayoutProps = {
   user: User | null;
   onLogout: () => void;
   children: React.ReactNode;
+  navigateTo: (screen: Screen) => void;
 };
 
 const menuItems = [
-  { name: 'Dashboard', icon: LayoutDashboard, href: '#' },
+  { name: 'Dashboard', icon: LayoutDashboard, screen: 'admin-dashboard' as Screen, href: '#' },
+  { name: 'Captains', icon: Bike, screen: 'admin-captains' as Screen, href: '#' },
   { name: 'Users', icon: Users, href: '#', badge: '12' },
-  { name: 'Captains', icon: Bike, href: '#' },
   { name: 'Rides', icon: Activity, href: '#' },
   { name: 'SOS Alerts', icon: AlertOctagon, href: '#', badge: '3', badgeColor: 'bg-red-500 text-white' },
   { name: 'Payments', icon: CreditCard, href: '#' },
@@ -58,7 +60,7 @@ const menuItems = [
   { name: 'Settings', icon: Settings, href: '#' },
 ];
 
-export default function AdminLayout({ user, onLogout, children }: AdminLayoutProps) {
+export default function AdminLayout({ user, onLogout, children, navigateTo }: AdminLayoutProps) {
   const { auth } = useFirebase();
   const { toast } = useToast();
 
@@ -90,7 +92,7 @@ export default function AdminLayout({ user, onLogout, children }: AdminLayoutPro
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton
-                    href={item.href}
+                    onClick={() => item.screen && navigateTo(item.screen)}
                     isActive={item.name === 'Dashboard'}
                     tooltip={item.name}
                   >

@@ -1,6 +1,6 @@
 'use client';
 
-import type { User } from '@/lib/types';
+import type { User, Screen } from '@/lib/types';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,9 +15,10 @@ import Map from '@/components/app/Map';
 type AdminDashboardPageProps = {
   user: User | null;
   onLogout: () => void;
+  navigateTo: (screen: Screen) => void;
 };
 
-export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPageProps) {
+export default function AdminDashboardPage({ user, onLogout, navigateTo }: AdminDashboardPageProps) {
   const { firestore } = useFirebase();
 
   const userProfilesQuery = useMemoFirebase(() => 
@@ -55,7 +56,7 @@ export default function AdminDashboardPage({ user, onLogout }: AdminDashboardPag
   ];
 
   return (
-    <AdminLayout user={user} onLogout={onLogout}>
+    <AdminLayout user={user} onLogout={onLogout} navigateTo={navigateTo}>
       <div className="p-4 md:p-8 space-y-8">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {kpis.map((kpi) => (

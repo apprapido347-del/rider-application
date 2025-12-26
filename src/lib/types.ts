@@ -26,7 +26,8 @@ export type Screen =
   | 'otp-verified'
   | 'details'
   | 'captain-dashboard'
-  | 'admin-dashboard';
+  | 'admin-dashboard'
+  | 'admin-captains';
 
 export type User = {
   phone: string;
@@ -34,6 +35,13 @@ export type User = {
   email: string;
   gender?: 'male' | 'female' | 'other';
 };
+
+export type CaptainProfile = {
+  id: string;
+  name: string;
+  vehicleType: 'Bike' | 'Auto' | 'Cab';
+  status: 'pending' | 'approved' | 'blocked';
+}
 
 export type Ride = {
   id: string;

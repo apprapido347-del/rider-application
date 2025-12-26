@@ -9,8 +9,7 @@ import { ArrowLeft, Shield } from 'lucide-react';
 import { useFirebase } from '@/firebase';
 import { User as FirebaseUser, signInAnonymously } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { doc } from 'firebase/firestore';
+import { setDoc, doc } from 'firebase/firestore';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
@@ -79,9 +78,10 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo, onDetails
            name: name,
            email: email,
            gender: gender,
+           status: 'pending', // Default status
          };
         
-        setDocumentNonBlocking(captainProfileRef, captainProfileData, { merge: true });
+        await setDoc(captainProfileRef, captainProfileData, { merge: true });
 
         // This is a temporary login success to store user data. The final one happens after vehicle selection.
         onLoginSuccess(newUser, firebaseUser);
