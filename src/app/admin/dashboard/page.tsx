@@ -12,6 +12,7 @@ import { useFirebase, useMemoFirebase } from '@/firebase';
 import { format } from 'date-fns';
 import Map from '@/components/app/Map';
 import type { Ride, UserProfile } from '@/lib/types';
+import { Button } from '@/components/ui/button';
 
 
 type AdminDashboardPageProps = {
@@ -52,10 +53,10 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo, current
 
 
   const kpis = [
-      { title: 'Total Users', value: usersLoading ? '...' : userProfiles?.length ?? 0, icon: Users, color: 'text-blue-500' },
-      { title: 'Total Captains', value: captainsLoading ? '...' : captainProfiles?.length ?? 0, icon: Bike, color: 'text-green-500' },
-      { title: 'Active Rides', value: activeRidesLoading ? '...' : activeRides?.length ?? 0, icon: Car, color: 'text-yellow-500' },
-      { title: 'Today\'s Revenue', value: '₹8,400', icon: DollarSign, color: 'text-purple-500' },
+      { title: 'Total Users', value: usersLoading ? '...' : userProfiles?.length ?? 0, icon: Users, color: 'text-blue-500', screen: 'admin-users' as Screen },
+      { title: 'Total Captains', value: captainsLoading ? '...' : captainProfiles?.length ?? 0, icon: Bike, color: 'text-green-500', screen: 'admin-captains' as Screen },
+      { title: 'Active Rides', value: activeRidesLoading ? '...' : activeRides?.length ?? 0, icon: Car, color: 'text-yellow-500', screen: 'admin-rides' as Screen },
+      { title: 'Today\'s Revenue', value: '₹8,400', icon: DollarSign, color: 'text-purple-500', screen: 'admin-payments' as Screen },
   ];
 
   return (
@@ -63,15 +64,21 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo, current
       <div className="p-4 md:p-8 space-y-8">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {kpis.map((kpi) => (
-            <Card key={kpi.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{kpi.title}</CardTitle>
-                <kpi.icon className={`h-5 w-5 ${kpi.color}`} />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{kpi.value}</div>
-              </CardContent>
-            </Card>
+            <Button
+              key={kpi.title}
+              onClick={() => navigateTo(kpi.screen)}
+              className="h-auto w-full p-0 text-left bg-transparent hover:bg-transparent"
+            >
+              <Card className="w-full hover:bg-secondary/50 transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">{kpi.title}</CardTitle>
+                  <kpi.icon className={`h-5 w-5 ${kpi.color}`} />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{kpi.value}</div>
+                </CardContent>
+              </Card>
+            </Button>
           ))}
         </div>
 
