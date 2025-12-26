@@ -108,19 +108,19 @@ function App() {
     }
   }, []);
 
-  const onDetailsComplete = () => {
+  const onDetailsComplete = useCallback(() => {
     if (userRole === 'captain') {
       setCurrentScreen('captain-documents');
     } else {
        setCurrentScreen('permissions');
     }
-  }
+  }, [userRole]);
 
   const handleDocumentsComplete = () => {
     setCurrentScreen('captain-vehicle-selection');
   }
 
-  const handleLoginSuccess = useCallback((loggedInUser: User, firebaseUser: FirebaseUser) => {
+  const handleLoginSuccess = useCallback((loggedInUser: User, fbUser: FirebaseUser) => {
     setAppUser(loggedInUser);
      if (typeof window !== "undefined") {
         try {
@@ -130,16 +130,16 @@ function App() {
         }
      }
     if (userRole === 'captain') {
-      // For captains, this is the FINAL step after vehicle selection.
-      setCurrentScreen('captain-dashboard');
+        setCurrentScreen('captain-dashboard');
     } else if (userRole === 'admin') {
       setCurrentScreen('admin-dashboard');
-    }
-    else {
-      // For riders, this is an intermediate step before permissions.
+    } else {
+      // Rider signup flow is handled within LoginPage itself.
+      // This function is called for riders after details are submitted.
+      // So we can proceed to the next step.
       onDetailsComplete();
     }
-  }, [userRole]);
+  }, [userRole, onDetailsComplete]);
 
   const handlePermissionsGranted = useCallback(() => {
     setCurrentScreen('home');

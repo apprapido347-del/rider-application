@@ -27,8 +27,8 @@ export default function AdminCaptainsPage({ user, onLogout, navigateTo, currentS
 
   const captainsQuery = useMemoFirebase(() => 
     // Only create the query if both firestore and a logged-in user exist.
-    firestore && firebaseUser ? collection(firestore, 'captainProfiles') : null, 
-  [firestore, firebaseUser]);
+    firestore ? collection(firestore, 'captainProfiles') : null, 
+  [firestore]);
   const { data: captains, isLoading: captainsLoading } = useCollection<CaptainProfile>(captainsQuery);
   
   const handleStatusChange = async (captainId: string, newStatus: 'approved' | 'blocked') => {
