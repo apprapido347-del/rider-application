@@ -27,7 +27,15 @@ export type Screen =
   | 'details'
   | 'captain-dashboard'
   | 'admin-dashboard'
-  | 'admin-captains';
+  | 'admin-captains'
+  | 'admin-users'
+  | 'admin-rides'
+  | 'admin-sos-alerts'
+  | 'admin-payments'
+  | 'admin-offers'
+  | 'admin-ratings'
+  | 'admin-notifications'
+  | 'admin-settings';
 
 export type User = {
   phone: string;

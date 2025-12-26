@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import { FirebaseClientProvider, useUser, useDoc } from '@/firebase';
@@ -8,6 +9,14 @@ import CaptainLoginPage from '@/components/app/CaptainLoginPage';
 import AdminLoginPage from '@/app/admin/page';
 import AdminDashboardPage from '@/app/admin/dashboard/page';
 import AdminCaptainsPage from '@/app/admin/captains/page';
+import AdminUsersPage from '@/app/admin/users/page';
+import AdminRidesPage from '@/app/admin/rides/page';
+import AdminSosAlertsPage from '@/app/admin/sos-alerts/page';
+import AdminPaymentsPage from '@/app/admin/payments/page';
+import AdminOffersPage from '@/app/admin/offers/page';
+import AdminRatingsPage from '@/app/admin/ratings/page';
+import AdminNotificationsPage from '@/app/admin/notifications/page';
+import AdminSettingsPage from '@/app/admin/settings/page';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
 import RideHistoryPage from '@/app/ride-history/page';
@@ -206,6 +215,22 @@ function App() {
         return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'admin-captains':
         return <AdminCaptainsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-users':
+        return <AdminUsersPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-rides':
+        return <AdminRidesPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-sos-alerts':
+        return <AdminSosAlertsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-payments':
+        return <AdminPaymentsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-offers':
+        return <AdminOffersPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-ratings':
+        return <AdminRatingsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-notifications':
+        return <AdminNotificationsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-settings':
+        return <AdminSettingsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':

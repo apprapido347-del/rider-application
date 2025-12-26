@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { User, Screen } from '@/lib/types';
@@ -49,16 +50,16 @@ type AdminLayoutProps = {
 };
 
 const menuItems = [
-  { name: 'Dashboard', icon: LayoutDashboard, screen: 'admin-dashboard' as Screen, href: '#' },
-  { name: 'Captains', icon: Bike, screen: 'admin-captains' as Screen, href: '#' },
-  { name: 'Users', icon: Users, href: '#', badge: '12' },
-  { name: 'Rides', icon: Activity, href: '#' },
-  { name: 'SOS Alerts', icon: AlertOctagon, href: '#', badge: '3', badgeColor: 'bg-red-500 text-white' },
-  { name: 'Payments', icon: CreditCard, href: '#' },
-  { name: 'Offers & Promos', icon: Tag, href: '#' },
-  { name: 'Ratings & Complaints', icon: Star, href: '#' },
-  { name: 'Notifications', icon: Bell, href: '#' },
-  { name: 'Settings', icon: Settings, href: '#' },
+  { name: 'Dashboard', icon: LayoutDashboard, screen: 'admin-dashboard' as Screen },
+  { name: 'Captains', icon: Bike, screen: 'admin-captains' as Screen },
+  { name: 'Users', icon: Users, screen: 'admin-users' as Screen, badge: '12' },
+  { name: 'Rides', icon: Activity, screen: 'admin-rides' as Screen },
+  { name: 'SOS Alerts', icon: AlertOctagon, screen: 'admin-sos-alerts' as Screen, badge: '3', badgeColor: 'bg-red-500 text-white' },
+  { name: 'Payments', icon: CreditCard, screen: 'admin-payments' as Screen },
+  { name: 'Offers & Promos', icon: Tag, screen: 'admin-offers' as Screen },
+  { name: 'Ratings & Complaints', icon: Star, screen: 'admin-ratings' as Screen },
+  { name: 'Notifications', icon: Bell, screen: 'admin-notifications' as Screen },
+  { name: 'Settings', icon: Settings, screen: 'admin-settings' as Screen },
 ];
 
 export default function AdminLayout({ user, onLogout, children, navigateTo, currentScreen }: AdminLayoutProps) {
