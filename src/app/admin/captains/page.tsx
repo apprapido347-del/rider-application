@@ -22,12 +22,13 @@ type AdminCaptainsPageProps = {
 };
 
 export default function AdminCaptainsPage({ user, onLogout, navigateTo, currentScreen }: AdminCaptainsPageProps) {
-  const { firestore } = useFirebase();
+  const { firestore, user: firebaseUser } = useFirebase();
   const { toast } = useToast();
 
   const captainsQuery = useMemoFirebase(() => 
-    firestore ? collection(firestore, 'captainProfiles') : null, 
-  [firestore]);
+    // Only create the query if both firestore and a logged-in user exist.
+    firestore && firebaseUser ? collection(firestore, 'captainProfiles') : null, 
+  [firestore, firebaseUser]);
   const { data: captains, isLoading: captainsLoading } = useCollection<CaptainProfile>(captainsQuery);
   
   const handleStatusChange = async (captainId: string, newStatus: 'approved' | 'blocked') => {
