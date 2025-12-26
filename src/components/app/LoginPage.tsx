@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -10,19 +11,16 @@ import { ArrowLeft } from 'lucide-react';
 import { useFirebase } from '@/firebase';
 import { signInAnonymously, User as FirebaseUser } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { doc } from 'firebase/firestore';
+import { setDoc, doc } from 'firebase/firestore';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 
 type LoginPageProps = {
   onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
-  onOtpVerified: () => void;
   navigateTo: (screen: Screen) => void;
-  onDetailsComplete: () => void;
 };
 
-export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo, onDetailsComplete }: LoginPageProps) {
+export default function LoginPage({ onLoginSuccess, navigateTo }: LoginPageProps) {
   const [step, setStep] = useState('phone'); // 'phone', 'otp', 'details'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -55,7 +53,6 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo, o
             if (!firebaseUser) {
               await signInAnonymously(auth);
             }
-            onOtpVerified();
             setStep('details');
             toast({ title: "Phone number verified!" });
         } catch(error: any) {
@@ -83,12 +80,9 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo, o
           gender: newUser.gender,
         };
         
-        await setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
+        await setDoc(userProfileRef, userProfileData, { merge: true });
 
-        // Instead of calling onLoginSuccess, we call onDetailsComplete
-        // onLoginSuccess will be called after all onboarding steps are done.
         onLoginSuccess(newUser, firebaseUser);
-        onDetailsComplete();
 
       } catch (error: any) {
          toast({ variant: 'destructive', title: "Profile creation failed", description: error.message });
@@ -97,33 +91,6 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo, o
       }
     } else {
         toast({ variant: 'destructive', title: "Missing Details", description: "Please fill out all required fields." });
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    if (!auth) return;
-    setIsSubmitting(true);
-    try {
-      const userCredential = await signInAnonymously(auth);
-      const guestUser: User = { name: 'Guest User', email: '', phone: '' };
-      
-      if (firestore) {
-         const userProfileRef = doc(firestore, "userProfiles", userCredential.user.uid);
-         const userProfileData = {
-           id: userCredential.user.uid,
-           name: 'Guest User',
-         };
-         setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
-      }
-
-      onLoginSuccess(guestUser, userCredential.user);
-      onDetailsComplete();
-
-    } catch (error: any) {
-      console.error("Error with guest login:", error);
-      toast({ variant: 'destructive', title: "Guest login failed", description: "Please try again." });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -156,17 +123,6 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo, o
             <CardFooter className="flex flex-col gap-4">
               <Button type="submit" className="w-full h-14 text-lg" disabled={phone.length !== 10 || isSubmitting}>
                 {isSubmitting ? "Sending..." : "Next"}
-              </Button>
-               <div className="relative w-full flex items-center justify-center my-2">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t"></span>
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">Or</span>
-                </div>
-              </div>
-              <Button variant="outline" className="w-full h-14 text-lg" onClick={handleGuestLogin} disabled={isSubmitting}>
-                {isSubmitting ? "Logging in..." : "Continue as Guest"}
               </Button>
               <p className="text-xs text-muted-foreground text-center px-4 pt-2">
                 By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> & <a href="#" className="underline">Privacy Policy</a>.

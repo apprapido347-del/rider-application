@@ -91,19 +91,12 @@ function App() {
     return () => clearTimeout(timer);
   }, [currentScreen, firebaseUser, isUserLoading]);
   
-  useEffect(() => {
-    if (firebaseUser && !appUser) {
-       if(currentScreen === 'otp-verified') {
-         setCurrentScreen('details');
-       }
-    }
-  }, [firebaseUser, appUser, currentScreen]);
-
-
   const handleRoleSelection = useCallback((role: 'rider' | 'captain' | 'admin') => {
     setUserRole(role);
     if(typeof window !== "undefined") {
-      localStorage.setItem('rider-app-role', role);
+      try {
+        localStorage.setItem('rider-app-role', role);
+      } catch (e) { console.error(e) }
     }
     if (role === 'captain') {
       setCurrentScreen('captain-login');
@@ -114,10 +107,6 @@ function App() {
     }
   }, []);
 
-  const handleOtpVerified = (role: 'rider' | 'captain') => {
-    setCurrentScreen('details');
-  }
-  
   const onDetailsComplete = () => {
     if (userRole === 'captain') {
       setCurrentScreen('captain-documents');
@@ -140,13 +129,14 @@ function App() {
         }
      }
     if (userRole === 'captain') {
-      setCurrentScreen('captain-dashboard');
+      // For captains, this is an intermediate step. The flow continues in CaptainLoginPage/CaptainVehicleSelectionPage.
+      // Do nothing here to allow those components to control navigation.
     } else if (userRole === 'admin') {
       setCurrentScreen('admin-dashboard');
     }
     else {
       // For riders, this is the final step
-      setCurrentScreen('permissions');
+      onDetailsComplete();
     }
   }, [userRole]);
 
@@ -206,7 +196,7 @@ function App() {
       case 'role-selection':
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
       case 'login':
-        return <LoginPage onOtpVerified={() => handleOtpVerified('rider')} navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} onDetailsComplete={onDetailsComplete} />;
+        return <LoginPage navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
       case 'captain-login':
         return <CaptainLoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} onDetailsComplete={onDetailsComplete}/>;
       case 'admin-login':
