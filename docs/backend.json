@@ -99,6 +99,18 @@
         "vehiclePhoto": {
           "type": "string",
           "description": "URL of the captain's vehicle photo."
+        },
+        "isOnline": {
+            "type": "boolean",
+            "description": "Whether the captain is currently online and available for rides."
+        },
+        "location": {
+            "type": "object",
+            "description": "The captain's current geographical location.",
+            "properties": {
+                "latitude": { "type": "number" },
+                "longitude": { "type": "number" }
+            }
         }
       },
       "required": [
@@ -162,6 +174,14 @@
         "driverRating": {
           "type": "number",
           "description": "The rating provided by the Rider upon completion of the ride."
+        },
+        "captainLocation": {
+            "type": "object",
+            "description": "The captain's live location during an active ride.",
+            "properties": {
+                "latitude": { "type": "number" },
+                "longitude": { "type": "number" }
+            }
         }
       },
       "required": [

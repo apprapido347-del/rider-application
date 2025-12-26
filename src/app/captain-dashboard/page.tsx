@@ -49,43 +49,65 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
     const { toast } = useToast();
     const { auth, firestore, user: firebaseUser } = useFirebase();
+    
+    // Function to update captain's status and location in Firestore
+    const updateCaptainStatusInFirestore = async (online: boolean) => {
+        if (!firestore || !firebaseUser?.uid) return;
+        const captainRef = doc(firestore, 'captainProfiles', firebaseUser.uid);
+        try {
+            await updateDoc(captainRef, {
+                isOnline: online,
+                location: online ? captainLocation : null, // Set location only when online
+            });
+        } catch (error) {
+            console.error("Failed to update captain status:", error);
+            toast({ variant: "destructive", title: "Could not update status", description: "Please try again." });
+        }
+    };
+
 
     // Simulate GPS updates when online
     useEffect(() => {
         let intervalId: NodeJS.Timeout;
-        if (isOnline && firestore && activeRide?.id) {
-            intervalId = setInterval(async () => {
+        if (isOnline && firestore) {
+            const updateAndBroadcastLocation = async (newLocation: GeoPoint) => {
+                setCaptainLocation(newLocation);
+                const updatePayload: { location: GeoPoint; captainLocation?: GeoPoint } = { location: newLocation };
+    
+                // Update the main captain profile
+                 if(firebaseUser?.uid) {
+                    const captainRef = doc(firestore, 'captainProfiles', firebaseUser.uid);
+                     await updateDoc(captainRef, updatePayload);
+                 }
+               
+                // If in a ride, also update the ride document
+                if (activeRide?.id) {
+                    const rideRef = doc(firestore, 'rides', activeRide.id);
+                    await updateDoc(rideRef, { captainLocation: newLocation });
+                }
+            };
+    
+            intervalId = setInterval(() => {
                 // Simulate location change
                 const newLat = captainLocation.latitude + (Math.random() - 0.5) * 0.001;
                 const newLng = captainLocation.longitude + (Math.random() - 0.5) * 0.001;
                 const newLocation = new GeoPoint(newLat, newLng);
-                setCaptainLocation(newLocation);
-
-                // Update ride document with new location
-                const rideRef = doc(firestore, 'rides', activeRide.id);
-                try {
-                    await updateDoc(rideRef, {
-                        captainLocation: newLocation
-                    });
-                } catch (error) {
-                    console.error("Failed to update captain location:", error);
-                }
-
+                updateAndBroadcastLocation(newLocation);
             }, 5000); // Update every 5 seconds
         }
         return () => clearInterval(intervalId);
-    }, [isOnline, firestore, activeRide, captainLocation]);
+    }, [isOnline, firestore, activeRide, captainLocation, firebaseUser]);
 
 
     // Query for ride requests
     const rideRequestsQuery = useMemoFirebase(() => {
-        if (!firestore || !isOnline) return null;
+        if (!firestore || !isOnline || activeRide) return null; // Don't look for new rides if already busy
         return query(
             collection(firestore, 'rides'),
             where('status', '==', 'SEARCHING'),
             limit(1)
         );
-    }, [firestore, isOnline]);
+    }, [firestore, isOnline, activeRide]);
     const { data: rideRequests } = useCollection(rideRequestsQuery);
 
     // Query for the captain's current ride
@@ -112,6 +134,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
 
     const handleOnlineToggle = (checked: boolean) => {
         setIsOnline(checked);
+        updateCaptainStatusInFirestore(checked); // Update Firestore on toggle
         if (checked) {
             toast({ title: "You are now online!", description: "Waiting for ride requests." });
         } else {
@@ -121,6 +144,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
     
     const handleLogoutClick = () => {
       if (auth) {
+        updateCaptainStatusInFirestore(false); // Go offline before logging out
         auth.signOut().then(() => {
           onLogout();
           toast({ title: "Logged out successfully" });
@@ -177,6 +201,10 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
             await updateDoc(rideRef, { status: newStatus });
             toast({ title: `Ride status updated to ${newStatus}` });
             if (newStatus === 'STARTED') setOtp('');
+             if (newStatus === 'ENDED') {
+                // Once trip ends, captain is free for another ride
+                setActiveRide(null); 
+            }
         } catch (error: any) {
              toast({ variant: "destructive", title: "Status update failed", description: error.message });
         }

@@ -1,10 +1,10 @@
-
 'use client';
 import VehicleIcon from './VehicleIcon';
 import type { Ride, Service } from '@/lib/types';
 import { useEffect, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { GeoPoint } from 'firebase/firestore';
+import { GeoPoint, collection, query, where } from 'firebase/firestore';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 
 type MapProps = {
   stage: 'idle' | 'searching' | 'selecting_service' | 'finding_captain' | 'in_ride' | 'trip_summary';
@@ -13,23 +13,6 @@ type MapProps = {
   center?: google.maps.LatLngLiteral | null;
   onCenterChange?: () => void;
 };
-
-type Vehicle = {
-  id: number;
-  type: Service['id'];
-  position: { top: number; left: number; };
-  rotation: number;
-};
-
-const initialVehicles: Vehicle[] = [
-  { id: 1, type: 'Bike', position: { top: 20, left: 30 }, rotation: 45 },
-  { id: 2, type: 'Auto', position: { top: 40, left: 70 }, rotation: 120 },
-  { id: 3, type: 'Cab', position: { top: 65, left: 25 }, rotation: 270 },
-  { id: 4, type: 'Bike', position: { top: 75, left: 80 }, rotation: 0 },
-  { id: 5, type: 'Bike', position: { top: 55, left: 55 }, rotation: 180 },
-  { id: 6, type: 'Auto', position: { top: 85, left: 40 }, rotation: 220 },
-  { id: 7, type: 'Cab', position: { top: 15, left: 60 }, rotation: 90 },
-];
 
 const KPHB_COORDS = { lat: 17.4948, lng: 78.3996 };
 const DEST_COORDS = { lat: 17.4483, lng: 78.3908 }; // A destination for simulation
@@ -51,8 +34,8 @@ const PICKUP_POS = latLngToPercent(KPHB_COORDS.lat, KPHB_COORDS.lng);
 const DESTINATION_POS = latLngToPercent(DEST_COORDS.lat, DEST_COORDS.lng);
 
 export default function Map({ stage, activeRide, selectedService, center, onCenterChange }: MapProps) {
-  const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
   const mapRef = useRef<google.maps.Map | null>(null);
+  const { firestore } = useFirebase();
 
   // Get captain's position from ride data if it exists
   const captainLatLng = activeRide?.captainLocation instanceof GeoPoint 
@@ -60,30 +43,19 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
     : null;
 
   const captainPosition = captainLatLng ? latLngToPercent(captainLatLng.lat, captainLatLng.lng) : null;
-  
-  useEffect(() => {
-    // Simulate real-time vehicle movement for idle stage
-    const movementInterval = setInterval(() => {
-      if (stage === 'idle' || stage === 'selecting_service') {
-        setVehicles(prevVehicles =>
-          prevVehicles.map(v => {
-            const moveX = (Math.random() - 0.5) * 0.5;
-            const moveY = (Math.random() - 0.5) * 0.5;
-            return {
-              ...v,
-              position: {
-                top: Math.max(10, Math.min(90, v.position.top + moveY)),
-                left: Math.max(10, Math.min(90, v.position.left + moveX)),
-              },
-              rotation: (v.rotation + (Math.random() - 0.5) * 10) % 360,
-            };
-          })
-        );
-      }
-    }, 2000); // Update every 2 seconds
 
-    return () => clearInterval(movementInterval);
-  }, [stage]);
+  // --- Real-time Captains from Firestore ---
+  const onlineCaptainsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    let q = query(collection(firestore, 'captainProfiles'), where('isOnline', '==', true));
+    if (stage === 'selecting_service' && selectedService) {
+        q = query(q, where('vehicleType', '==', selectedService));
+    }
+    return q;
+  }, [firestore, stage, selectedService]);
+
+  const { data: onlineCaptains } = useCollection(onlineCaptainsQuery);
+  // --- End Real-time Captains ---
 
 
   useEffect(() => {
@@ -95,13 +67,11 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
 
 
   const showPickupToDestinationRoute = ['selecting_service', 'finding_captain', 'in_ride'].includes(stage);
-  const showCaptain = stage === 'in_ride' && activeRide && captainPosition;
+  const showCaptainOnRide = stage === 'in_ride' && activeRide && captainPosition;
   
+  // Only show nearby vehicles when idle or selecting a service
   const showNearbyVehicles = stage === 'idle' || stage === 'selecting_service';
-  const filteredVehicles = showNearbyVehicles 
-    ? vehicles.filter(v => stage === 'idle' || v.type === selectedService) 
-    : [];
-    
+  
   const getStatusText = () => {
       if (!activeRide || stage !== 'in_ride') return null;
 
@@ -119,7 +89,7 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
   const statusText = getStatusText();
 
   const userPinPosition = () => {
-    if (showCaptain && activeRide?.status === 'STARTED') {
+    if (showCaptainOnRide && activeRide?.status === 'STARTED') {
       return DESTINATION_POS; // User pin is now at destination
     }
     return PICKUP_POS; // Default at pickup
@@ -162,20 +132,23 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
         </div>
       )}
 
-      {/* Nearby vehicles */}
-      {showNearbyVehicles && filteredVehicles.map(vehicle => (
-        <div
-          key={vehicle.id}
-          className="absolute transition-all duration-2000 ease-linear z-20"
-          style={{ 
-            top: `${vehicle.position.top}%`, 
-            left: `${vehicle.position.left}%`,
-            transform: `rotate(${vehicle.rotation}deg)`
-          }}
-        >
-          <VehicleIcon service={vehicle.type} />
-        </div>
-      ))}
+      {/* Nearby vehicles (Live from Firestore) */}
+      {showNearbyVehicles && onlineCaptains?.map(captain => {
+        if (!captain.location || !(captain.location instanceof GeoPoint)) return null;
+        const pos = latLngToPercent(captain.location.latitude, captain.location.longitude);
+        return (
+            <div
+              key={captain.id}
+              className="absolute transition-all duration-200 ease-linear z-20"
+              style={{ 
+                top: `${pos.y}%`, 
+                left: `${pos.x}%`,
+              }}
+            >
+              <VehicleIcon service={captain.vehicleType} />
+            </div>
+        )
+      })}
       
       {/* Simulated Route */}
       {showPickupToDestinationRoute && (
@@ -191,8 +164,8 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
           </svg>
       )}
 
-      {/* Captain's vehicle */}
-      {showCaptain && captainPosition && (
+      {/* Captain's vehicle during ride */}
+      {showCaptainOnRide && (
         <div className="absolute transition-all duration-100 ease-linear pointer-events-none z-20" style={{ top: `${captainPosition.y}%`, left: `${captainPosition.x}%` }}>
             <VehicleIcon service={activeRide!.service} />
         </div>
@@ -209,5 +182,3 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
     </div>
   );
 }
-
-    
