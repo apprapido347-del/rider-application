@@ -121,7 +121,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
       const finalRide: Ride = {
           id: activeRideId,
           captain: {
-              name: rideData.captainName || `Captain ${rideData.captainId || 'N/A'}`,
+              name: rideData.captainName || 'Captain',
               vehicle: 'KA-01-AB-1234',
               rating: 4.8,
               image: 'https://picsum.photos/seed/captain/100/100',
@@ -152,7 +152,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     return {
         id: activeRideId || '',
         captain: {
-            name: rideData.captainName || `Captain ${rideData.captainId || 'N/A'}`,
+            name: rideData.captainName || 'Captain',
             vehicle: 'KA-01-AB-1234',
             rating: 4.8,
             image: 'https://picsum.photos/seed/captain/100/100',
@@ -245,5 +245,3 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     </div>
   );
 }
-
-    
