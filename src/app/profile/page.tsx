@@ -87,8 +87,11 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
             />
             <label htmlFor="profile-pic-upload" className="cursor-pointer group">
               <Avatar className="h-24 w-24 border-4 border-background shadow-md">
-                {profilePic && <img src={profilePic} alt={user?.name} className="aspect-square h-full w-full" />}
-                <AvatarFallback className="text-4xl">{user?.name?.charAt(0) || 'U'}</AvatarFallback>
+                {profilePic ? (
+                  <img src={profilePic} alt={user?.name || ''} className="aspect-square h-full w-full object-cover" />
+                ) : (
+                  <AvatarFallback className="text-4xl">{user?.name?.charAt(0) || 'U'}</AvatarFallback>
+                )}
               </Avatar>
               <div className="absolute bottom-1 right-1 bg-primary rounded-full p-1.5 border-2 border-background group-hover:bg-primary/90 transition-colors">
                 <Edit className="h-4 w-4 text-primary-foreground" />
