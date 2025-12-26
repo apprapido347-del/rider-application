@@ -18,9 +18,10 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 type CaptainLoginPageProps = {
   onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
   navigateTo: (screen: Screen) => void;
+  onDetailsComplete: () => void;
 };
 
-export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: CaptainLoginPageProps) {
+export default function CaptainLoginPage({ onLoginSuccess, navigateTo, onDetailsComplete }: CaptainLoginPageProps) {
   const [step, setStep] = useState('phone'); // 'phone', 'otp', 'details'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -78,12 +79,14 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: Captain
            name: name,
            email: email,
            gender: gender,
-           vehicleType: 'Bike', // Default, will be set later
          };
         
         setDocumentNonBlocking(captainProfileRef, captainProfileData, { merge: true });
 
+        // This is a temporary login success to store user data. The final one happens after vehicle selection.
         onLoginSuccess(newUser, firebaseUser);
+        onDetailsComplete();
+
       } catch (error: any) {
          toast({ variant: 'destructive', title: "Profile creation failed", description: error.message });
       } finally {
@@ -204,7 +207,7 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: Captain
       </CardContent>
       <CardFooter className="p-6">
         <Button type="submit" className="w-full h-12 text-base" disabled={!name || !email || !gender || isSubmitting}>
-          {isSubmitting ? "Saving..." : "Save & Continue"}
+          {isSubmitting ? "Saving..." : "Next"}
         </Button>
       </CardFooter>
     </form>

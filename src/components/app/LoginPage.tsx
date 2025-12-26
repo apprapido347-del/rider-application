@@ -19,9 +19,10 @@ type LoginPageProps = {
   onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
   onOtpVerified: () => void;
   navigateTo: (screen: Screen) => void;
+  onDetailsComplete: () => void;
 };
 
-export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }: LoginPageProps) {
+export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo, onDetailsComplete }: LoginPageProps) {
   const [step, setStep] = useState('phone'); // 'phone', 'otp', 'details'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -84,7 +85,11 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
         
         await setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
 
+        // Instead of calling onLoginSuccess, we call onDetailsComplete
+        // onLoginSuccess will be called after all onboarding steps are done.
         onLoginSuccess(newUser, firebaseUser);
+        onDetailsComplete();
+
       } catch (error: any) {
          toast({ variant: 'destructive', title: "Profile creation failed", description: error.message });
       } finally {
@@ -112,6 +117,7 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
       }
 
       onLoginSuccess(guestUser, userCredential.user);
+      onDetailsComplete();
 
     } catch (error: any) {
       console.error("Error with guest login:", error);

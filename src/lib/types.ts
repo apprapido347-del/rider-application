@@ -26,7 +26,9 @@ export type Screen =
   | 'otp-verified'
   | 'details'
   | 'captain-dashboard'
-  | 'admin-dashboard';
+  | 'admin-dashboard'
+  | 'captain-documents'
+  | 'captain-vehicle-selection';
 
 export type User = {
   phone: string;

@@ -24,6 +24,9 @@ import ClaimsPage from '@/app/claims/page';
 import SettingsPage from '@/app/settings/page';
 import MyRatingPage from '@/app/my-rating/page';
 import CaptainDashboardPage from '@/app/captain-dashboard/page';
+import CaptainDocumentsPage from '@/app/captain-documents/page';
+import CaptainVehicleSelectionPage from '@/app/captain-vehicle-selection/page';
+
 
 import type { User, Ride, Screen } from '@/lib/types';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -101,8 +104,20 @@ function App() {
     }
   }, []);
 
-  const handleOtpVerified = () => {
-    setCurrentScreen('otp-verified');
+  const handleOtpVerified = (role: 'rider' | 'captain') => {
+    setCurrentScreen('details');
+  }
+  
+  const onDetailsComplete = () => {
+    if (userRole === 'captain') {
+      setCurrentScreen('captain-documents');
+    } else {
+      setCurrentScreen('permissions');
+    }
+  }
+
+  const handleDocumentsComplete = () => {
+    setCurrentScreen('captain-vehicle-selection');
   }
 
   const handleLoginSuccess = useCallback((loggedInUser: User, firebaseUser: FirebaseUser) => {
@@ -120,6 +135,7 @@ function App() {
       setCurrentScreen('admin-dashboard');
     }
     else {
+      // For riders, this is the final step
       setCurrentScreen('permissions');
     }
   }, [userRole]);
@@ -180,9 +196,9 @@ function App() {
       case 'role-selection':
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
       case 'login':
-        return <LoginPage onOtpVerified={handleOtpVerified} navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
+        return <LoginPage onOtpVerified={() => handleOtpVerified('rider')} navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} onDetailsComplete={onDetailsComplete} />;
       case 'captain-login':
-        return <CaptainLoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} />;
+        return <CaptainLoginPage onLoginSuccess={handleLoginSuccess} navigateTo={navigateTo} onDetailsComplete={onDetailsComplete}/>;
       case 'admin-login':
         return <AdminLoginPage navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
       case 'admin-dashboard':
@@ -193,6 +209,10 @@ function App() {
         return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
       case 'captain-dashboard':
         return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
+      case 'captain-documents':
+        return <CaptainDocumentsPage onDocumentsComplete={handleDocumentsComplete} navigateTo={navigateTo} />;
+      case 'captain-vehicle-selection':
+        return <CaptainVehicleSelectionPage onVehicleSelected={handleLoginSuccess} />;
       case 'ride-history':
         return <RideHistoryPage navigateTo={navigateTo} rides={rideHistory} />;
       case 'wallet':
