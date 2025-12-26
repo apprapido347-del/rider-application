@@ -1,11 +1,10 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, Shield, Wallet, X, CheckCircle, PhoneCall, User as UserIcon } from 'lucide-react';
+import { LogOut, Shield, Wallet, X, CheckCircle, PhoneCall, User as UserIcon, MessageCircle } from 'lucide-react';
 import type { User, Ride, CaptainProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, useCollection, useMemoFirebase, useDoc } from '@/firebase';
@@ -42,7 +41,13 @@ const safetyFeatures = [
 
 type SheetContentType = 'earnings' | 'safety' | 'profile' | null;
 
-export default function CaptainDashboardPage({ captain, onLogout }: { captain: User | null; onLogout: () => void; }) {
+type CaptainDashboardPageProps = {
+    captain: User | null;
+    onLogout: () => void;
+    openChat: (rideId: string) => void;
+};
+
+export default function CaptainDashboardPage({ captain, onLogout, openChat }: CaptainDashboardPageProps) {
     const [isOnline, setIsOnline] = useState(false);
     const [activeSheet, setActiveSheet] = useState<SheetContentType>(null);
     const [activeRide, setActiveRide] = useState<Ride | null>(null);
@@ -338,6 +343,16 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                                     <p className="text-lg"><span className="font-semibold">Phone:</span> {activeRide.riderPhone}</p>
                                     <p className="text-xl font-bold pt-2">Status: {activeRide.status}</p>
                                 </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                     <Button className="h-12" variant="outline" onClick={() => {}}>
+                                        <PhoneCall className="mr-2"/>
+                                        Call Rider
+                                    </Button>
+                                     <Button className="h-12" variant="outline" onClick={() => openChat(activeRide.id)}>
+                                        <MessageCircle className="mr-2"/>
+                                        Chat
+                                    </Button>
+                                </div>
                                 <div className="flex gap-4 flex-wrap">
                                     {activeRide.status === 'ACCEPTED' && <Button className="flex-1" onClick={() => updateRideStatus('ARRIVED')}>Simulate Arrival</Button>}
                                     
@@ -453,8 +468,3 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
         </Sheet>
     );
 }
-    
-
-    
-
-    

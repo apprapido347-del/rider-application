@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -23,10 +22,11 @@ type HomePageProps = {
     onRideComplete: (ride: Ride) => void;
     navigateTo: (screen: Screen) => void;
     handleLogout: () => void;
+    openChat: (rideId: string) => void;
 };
 
 
-export default function HomePage({ user, onRideComplete, navigateTo, handleLogout }: HomePageProps) {
+export default function HomePage({ user, onRideComplete, navigateTo, handleLogout, openChat }: HomePageProps) {
   const [stage, setStage] = useState<Stage>('idle');
   const [pickup, setPickup] = useState('Your Current Location');
   const [destination, setDestination] = useState('');
@@ -236,7 +236,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
       )}
 
       {stage === 'in_ride' && rideForSheet && (
-        <RideStatusSheet ride={rideForSheet} onCancel={handleCancelSearch} />
+        <RideStatusSheet ride={rideForSheet} onCancel={handleCancelSearch} openChat={openChat} />
       )}
 
       {stage === 'trip_summary' && rideForSheet && (

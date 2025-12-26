@@ -1,5 +1,3 @@
-
-
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import { FirebaseClientProvider, useUser, useDoc } from '@/firebase';
@@ -37,6 +35,7 @@ import MyRatingPage from '@/app/my-rating/page';
 import CaptainDashboardPage from '@/app/captain-dashboard/page';
 import CaptainDocumentsPage from '@/app/captain-documents/page';
 import CaptainVehicleSelectionPage from '@/app/captain-vehicle-selection/page';
+import ChatPage from '@/app/chat/page';
 
 
 import type { User, Ride, Screen } from '@/lib/types';
@@ -48,6 +47,7 @@ function App() {
   const [appUser, setAppUser] = useState<User | null>(null);
   const [rideHistory, setRideHistory] = useState<Ride[]>([]);
   const [userRole, setUserRole] = useState<'rider' | 'captain' | 'admin' | null>(null);
+  const [activeChatRideId, setActiveChatRideId] = useState<string | null>(null);
 
   const { user: firebaseUser, isUserLoading } = useUser();
 
@@ -187,6 +187,21 @@ function App() {
   const navigateTo = (screen: Screen) => {
     setCurrentScreen(screen);
   };
+
+  const openChat = (rideId: string) => {
+      setActiveChatRideId(rideId);
+      setCurrentScreen('chat');
+  }
+
+  const closeChat = () => {
+    setActiveChatRideId(null);
+    // Return to the previous screen based on role
+    if (userRole === 'captain') {
+      setCurrentScreen('captain-dashboard');
+    } else {
+      setCurrentScreen('home');
+    }
+  }
   
   const renderScreen = () => {
     if (isUserLoading || currentScreen === 'splash') {
@@ -225,13 +240,16 @@ function App() {
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
-        return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
+        return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} openChat={openChat} />;
       case 'captain-dashboard':
-        return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
+        return <CaptainDashboardPage captain={appUser} onLogout={onLogout} openChat={openChat} />;
       case 'captain-documents':
         return <CaptainDocumentsPage onDocumentsComplete={handleDocumentsComplete} navigateTo={navigateTo} />;
       case 'captain-vehicle-selection':
         return <CaptainVehicleSelectionPage onVehicleSelected={handleLoginSuccess} />;
+       case 'chat':
+        if (!activeChatRideId || !userRole) return null; // Or show an error/fallback
+        return <ChatPage rideId={activeChatRideId} userRole={userRole} onBack={closeChat} />;
       case 'ride-history':
         return <RideHistoryPage navigateTo={navigateTo} rides={rideHistory} />;
       case 'wallet':
@@ -263,12 +281,12 @@ function App() {
       default:
          if (firebaseUser) {
           if (userRole === 'captain') {
-            return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
+            return <CaptainDashboardPage captain={appUser} onLogout={onLogout} openChat={openChat} />;
           }
           if (userRole === 'admin') {
             return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
           }
-          return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
+          return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} openChat={openChat} />;
         }
         return <RoleSelectionPage onRoleSelect={handleRoleSelection} />;
     }

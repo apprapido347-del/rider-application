@@ -1,3 +1,4 @@
+'use client';
 
 import { GeoPoint } from 'firebase/firestore';
 
@@ -35,7 +36,8 @@ export type Screen =
   | 'admin-offers'
   | 'admin-ratings'
   | 'admin-notifications'
-  | 'admin-settings';
+  | 'admin-settings'
+  | 'chat';
 
 export type User = {
   phone: string;
@@ -78,6 +80,15 @@ export type Ride = {
   captainLocation?: GeoPoint;
 };
 
+export type Message = {
+    id: string;
+    rideId: string;
+    senderId: string;
+    senderRole: 'rider' | 'captain';
+    text: string;
+    timestamp: any; // Firestore ServerTimestamp
+}
+
 export type RideStatus = 'SEARCHING' | 'ACCEPTED' | 'ARRIVED' | 'STARTED' | 'ENDED' | 'PAID' | 'CANCELLED';
 
 export type Service = {
@@ -88,6 +99,3 @@ export type Service = {
   fare: number;
   image?: string;
 };
-
-    
-    

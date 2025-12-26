@@ -4,14 +4,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Phone, MessageCircle, ShieldAlert, Star } from 'lucide-react';
 import type { Ride } from '@/lib/types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 type RideStatusSheetProps = {
   ride: Ride;
   onCancel: () => void;
+  openChat: (rideId: string) => void;
 };
 
-export default function RideStatusSheet({ ride, onCancel }: RideStatusSheetProps) {
+export default function RideStatusSheet({ ride, onCancel, openChat }: RideStatusSheetProps) {
     const [pin] = useState("1234");
 
     return (
@@ -45,7 +46,7 @@ export default function RideStatusSheet({ ride, onCancel }: RideStatusSheetProps
                         <Button variant="outline" className="h-14 text-base">
                             <Phone className="mr-2" /> Call
                         </Button>
-                        <Button variant="outline" className="h-14 text-base">
+                        <Button variant="outline" className="h-14 text-base" onClick={() => openChat(ride.id)}>
                             <MessageCircle className="mr-2" /> Chat
                         </Button>
                     </div>
