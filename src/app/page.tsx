@@ -203,9 +203,9 @@ function App() {
       case 'admin-login':
         return <AdminLoginPage navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />;
       case 'admin-dashboard':
-        return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo}/>;
+        return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'admin-captains':
-        return <AdminCaptainsPage user={appUser} onLogout={onLogout} />;
+        return <AdminCaptainsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
@@ -250,7 +250,7 @@ function App() {
             return <CaptainDashboardPage captain={appUser} onLogout={onLogout} />;
           }
           if (userRole === 'admin') {
-            return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} />;
+            return <AdminDashboardPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
           }
           return <HomePage user={appUser} onRideComplete={handleRideComplete} navigateTo={navigateTo} handleLogout={onLogout} />;
         }

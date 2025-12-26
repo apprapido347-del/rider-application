@@ -45,6 +45,7 @@ type AdminLayoutProps = {
   onLogout: () => void;
   children: React.ReactNode;
   navigateTo: (screen: Screen) => void;
+  currentScreen?: Screen;
 };
 
 const menuItems = [
@@ -60,7 +61,7 @@ const menuItems = [
   { name: 'Settings', icon: Settings, href: '#' },
 ];
 
-export default function AdminLayout({ user, onLogout, children, navigateTo }: AdminLayoutProps) {
+export default function AdminLayout({ user, onLogout, children, navigateTo, currentScreen }: AdminLayoutProps) {
   const { auth } = useFirebase();
   const { toast } = useToast();
 
@@ -74,6 +75,8 @@ export default function AdminLayout({ user, onLogout, children, navigateTo }: Ad
       });
     }
   };
+  
+  const pageTitle = menuItems.find(item => item.screen === currentScreen)?.name || 'Admin';
 
   return (
     <SidebarProvider>
@@ -93,7 +96,7 @@ export default function AdminLayout({ user, onLogout, children, navigateTo }: Ad
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton
                     onClick={() => item.screen && navigateTo(item.screen)}
-                    isActive={item.name === 'Dashboard'}
+                    isActive={item.screen === currentScreen}
                     tooltip={item.name}
                   >
                     <item.icon />
@@ -123,7 +126,7 @@ export default function AdminLayout({ user, onLogout, children, navigateTo }: Ad
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background px-4 md:px-8">
             <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
-                <h1 className="text-2xl font-semibold">Dashboard</h1>
+                <h1 className="text-2xl font-semibold">{pageTitle}</h1>
             </div>
             
              <DropdownMenu>

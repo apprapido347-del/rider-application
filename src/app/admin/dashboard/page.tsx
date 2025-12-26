@@ -16,9 +16,10 @@ type AdminDashboardPageProps = {
   user: User | null;
   onLogout: () => void;
   navigateTo: (screen: Screen) => void;
+  currentScreen: Screen;
 };
 
-export default function AdminDashboardPage({ user, onLogout, navigateTo }: AdminDashboardPageProps) {
+export default function AdminDashboardPage({ user, onLogout, navigateTo, currentScreen }: AdminDashboardPageProps) {
   const { firestore } = useFirebase();
 
   const userProfilesQuery = useMemoFirebase(() => 
@@ -56,7 +57,7 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo }: Admin
   ];
 
   return (
-    <AdminLayout user={user} onLogout={onLogout} navigateTo={navigateTo}>
+    <AdminLayout user={user} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen}>
       <div className="p-4 md:p-8 space-y-8">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {kpis.map((kpi) => (
