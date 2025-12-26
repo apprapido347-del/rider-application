@@ -39,7 +39,7 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
     // Dummy logic: just proceed to OTP step
     setTimeout(() => {
       setStep('otp');
-      toast({ title: "OTP Sent", description: "Enter '1234' to proceed." });
+      toast({ title: "OTP Sent", description: "Enter '123456' to proceed." });
       setIsSubmitting(false);
     }, 500);
   };
@@ -47,7 +47,7 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    if (otp === '1234') {
+    if (otp === '123456') {
         try {
             if(!auth) throw new Error("Auth not initialized");
             // Sign in anonymously to get a UID for Firestore
@@ -61,7 +61,7 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
             toast({ variant: 'destructive', title: "Authentication failed", description: error.message });
         }
     } else {
-      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please enter '1234'." });
+      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please enter '123456'." });
     }
     setIsSubmitting(false);
   };
