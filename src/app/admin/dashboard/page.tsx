@@ -11,6 +11,8 @@ import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { useFirebase, useMemoFirebase } from '@/firebase';
 import { format } from 'date-fns';
 import Map from '@/components/app/Map';
+import type { Ride, UserProfile } from '@/lib/types';
+
 
 type AdminDashboardPageProps = {
   user: User | null;
@@ -35,7 +37,7 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo, current
   const recentRidesQuery = useMemoFirebase(() => 
     firestore ? query(collection(firestore, 'rides'), orderBy('createdAt', 'desc'), limit(5)) : null,
   [firestore]);
-  const { data: recentRides, isLoading: ridesLoading } = useCollection(recentRidesQuery);
+  const { data: recentRides, isLoading: ridesLoading } = useCollection<Ride>(recentRidesQuery);
 
   const activeRidesQuery = useMemoFirebase(() =>
     firestore ? query(collection(firestore, 'rides'), where('status', 'in', ['ACCEPTED', 'ARRIVED', 'STARTED'])) : null,
@@ -46,7 +48,7 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo, current
   const recentUsersQuery = useMemoFirebase(() =>
     firestore ? query(collection(firestore, 'userProfiles'), orderBy('id'), limit(5)) : null,
   [firestore]);
-  const { data: recentUsers, isLoading: recentUsersLoading } = useCollection(recentUsersQuery);
+  const { data: recentUsers, isLoading: recentUsersLoading } = useCollection<UserProfile>(recentUsersQuery);
 
 
   const kpis = [
@@ -101,22 +103,25 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo, current
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {ridesLoading && <tr><TableCell colSpan={3}>Loading...</TableCell></tr>}
+                                {ridesLoading && <tr><TableCell colSpan={3} className="text-center py-4">Loading...</TableCell></tr>}
                                 {recentRides && recentRides.map(ride => (
                                     <TableRow key={ride.id}>
                                         <TableCell className="font-medium truncate max-w-[100px]">{ride.riderId}</TableCell>
                                         <TableCell>
                                             <Badge variant={
-                                                ride.status === 'ENDED' || ride.status === 'PAID' ? 'default' : ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status) ? 'secondary' : 'destructive'
+                                                ride.status === 'ENDED' || ride.status === 'PAID' ? 'default' : ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status || '') ? 'secondary' : 'destructive'
                                             } className={
                                                 ride.status === 'ENDED' || ride.status === 'PAID' ? 'bg-green-100 text-green-800' : 
-                                                ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status) ? 'bg-yellow-100 text-yellow-800' :
+                                                ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status || '') ? 'bg-yellow-100 text-yellow-800' :
                                                 'bg-red-100 text-red-800'
                                             }>{ride.status}</Badge>
                                         </TableCell>
                                         <TableCell className="text-right">₹{ride.estimatedFare}</TableCell>
                                     </TableRow>
                                 ))}
+                                {!ridesLoading && recentRides?.length === 0 && (
+                                     <TableRow><TableCell colSpan={3} className="text-center py-4 text-muted-foreground">No recent rides.</TableCell></TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>
@@ -130,13 +135,16 @@ export default function AdminDashboardPage({ user, onLogout, navigateTo, current
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {recentUsersLoading && <tr><TableCell colSpan={2}>Loading...</TableCell></tr>}
+                                {recentUsersLoading && <tr><TableCell colSpan={2} className="text-center py-4">Loading...</TableCell></tr>}
                                 {recentUsers && recentUsers.map(user => (
                                     <TableRow key={user.id}>
-                                        <TableCell>{user.name}</TableCell>
+                                        <TableCell>{user.name || 'N/A'}</TableCell>
                                         <TableCell className="text-right truncate max-w-[150px]">{user.id}</TableCell>
                                     </TableRow>
                                 ))}
+                                {!recentUsersLoading && recentUsers?.length === 0 && (
+                                     <TableRow><TableCell colSpan={2} className="text-center py-4 text-muted-foreground">No new users.</TableCell></TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>

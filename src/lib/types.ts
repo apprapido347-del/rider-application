@@ -27,6 +27,8 @@ export type Screen =
   | 'otp-verified'
   | 'details'
   | 'captain-dashboard'
+  | 'captain-documents'
+  | 'captain-vehicle-selection'
   | 'admin-dashboard'
   | 'admin-captains'
   | 'admin-users'
@@ -45,6 +47,13 @@ export type User = {
   email: string;
   gender?: 'male' | 'female' | 'other';
 };
+
+export type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+}
 
 export type CaptainProfile = {
   id: string;
@@ -78,6 +87,7 @@ export type Ride = {
   date?: string;
   status?: RideStatus;
   captainLocation?: GeoPoint;
+  createdAt?: any;
 };
 
 export type Message = {
