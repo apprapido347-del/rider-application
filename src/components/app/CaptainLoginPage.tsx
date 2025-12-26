@@ -78,7 +78,7 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo, onDetails
            name: name,
            email: email,
            gender: gender,
-           status: 'pending', // Default status
+           status: 'approved', // Default status is now approved
          };
         
         await setDoc(captainProfileRef, captainProfileData, { merge: true });
