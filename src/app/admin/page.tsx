@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Screen, User } from '@/lib/types';
-import { signInWithEmailAndPassword, User as FirebaseUser } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, User as FirebaseUser } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 
 type AdminLoginPageProps = {
@@ -30,7 +30,7 @@ export default function AdminLoginPage({ navigateTo, onLoginSuccess }: AdminLogi
     }
     setIsSubmitting(true);
     try {
-      // In a real app, you would check if the user is in the 'admins' collection in Firestore.
+      // Try to sign in
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
       toast({
@@ -42,11 +42,32 @@ export default function AdminLoginPage({ navigateTo, onLoginSuccess }: AdminLogi
       onLoginSuccess(adminUser, userCredential.user);
 
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Login Failed',
-        description: "Invalid credentials. Please try again.",
-      });
+        if (error.code === 'auth/user-not-found') {
+            // If user doesn't exist, create them and then log in
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                // Now try signing in again
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                toast({
+                    title: "Admin account created & logged in!",
+                    description: "Redirecting to the admin dashboard...",
+                });
+                const adminUser: User = { name: userCredential.user.email || 'Admin', email: userCredential.user.email || '', phone: '' };
+                onLoginSuccess(adminUser, userCredential.user);
+            } catch (creationError: any) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Account Creation Failed',
+                    description: creationError.message || 'Could not create a new admin user.',
+                });
+            }
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Login Failed',
+                description: error.message || "An unexpected error occurred.",
+            });
+        }
     } finally {
       setIsSubmitting(false);
     }
