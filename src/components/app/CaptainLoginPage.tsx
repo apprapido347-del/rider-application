@@ -1,24 +1,19 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import type { User, Screen } from '@/lib/types';
 import { ArrowLeft, Shield } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser, signInAnonymously } from 'firebase/auth';
+import { User as FirebaseUser, signInAnonymously } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { doc } from 'firebase/firestore';
+import { Label } from '../ui/label';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
-
-declare global {
-  interface Window {
-    recaptchaVerifier: RecaptchaVerifier;
-    confirmationResult: ConfirmationResult;
-  }
-}
 
 type CaptainLoginPageProps = {
   onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
@@ -26,111 +21,76 @@ type CaptainLoginPageProps = {
 };
 
 export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: CaptainLoginPageProps) {
-  const [step, setStep] = useState('phone'); // 'phone', 'otp'
+  const [step, setStep] = useState('phone'); // 'phone', 'otp', 'details'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [gender, setGender] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   
-  const { auth, firestore } = useFirebase();
-
-   useEffect(() => {
-    if (!auth) return;
-    // It's possible the container is not visible on this page, handle that.
-    let container = document.getElementById('recaptcha-container-captain');
-    if (!container) {
-      container = document.createElement('div');
-      container.id = 'recaptcha-container-captain';
-      document.body.appendChild(container);
-    }
-    
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, container, {
-      'size': 'invisible',
-      'callback': (response: any) => {
-        // reCAPTCHA solved, allow signInWithPhoneNumber.
-      }
-    });
-
-    return () => {
-      window.recaptchaVerifier.clear();
-      if(container && container.parentElement === document.body) {
-        document.body.removeChild(container);
-      }
-    };
-  }, [auth]);
+  const { auth, firestore, user: firebaseUser } = useFirebase();
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
     setIsSubmitting(true);
-    try {
-      const fullPhoneNumber = `+91${phone}`;
-      const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, window.recaptchaVerifier);
-      window.confirmationResult = confirmationResult;
+    // Dummy logic: just proceed to OTP step
+    setTimeout(() => {
       setStep('otp');
-      toast({ title: "OTP Sent", description: "Check your phone for the verification code." });
-    } catch (error: any) {
-      console.error("Error sending OTP:", error);
-      toast({ variant: 'destructive', title: "Failed to send OTP", description: error.message });
-    } finally {
+      toast({ title: "OTP Sent", description: "Enter '1234' to proceed." });
       setIsSubmitting(false);
-    }
+    }, 500);
   };
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    try {
-      const result = await window.confirmationResult.confirm(otp);
-      const loggedInFirebaseUser = result.user;
-      
-      const captainUser: User = { name: 'Captain Cool', email: 'captain@riderapp.com', phone };
-      
-      if (firestore) {
-         const captainProfileRef = doc(firestore, "captainProfiles", loggedInFirebaseUser.uid);
-         const captainProfileData = {
-           id: loggedInFirebaseUser.uid,
-           phoneNumber: `+91${phone}`,
-           name: 'Captain Cool',
-           vehicleType: 'Bike',
-         };
-         setDocumentNonBlocking(captainProfileRef, captainProfileData, { merge: true });
-      }
-
-      onLoginSuccess(captainUser, loggedInFirebaseUser);
-
-    } catch (error: any) {
-      console.error("Error verifying OTP:", error);
-      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please check the code and try again." });
-    } finally {
-      setIsSubmitting(false);
+     if (otp === '1234') {
+        try {
+            if(!auth) throw new Error("Auth not initialized");
+            // Sign in anonymously to get a UID for Firestore
+            if (!firebaseUser) {
+              await signInAnonymously(auth);
+            }
+            setStep('details');
+            toast({ title: "Phone number verified!" });
+        } catch(error: any) {
+            toast({ variant: 'destructive', title: "Authentication failed", description: error.message });
+        }
+    } else {
+      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please enter '1234'." });
     }
+    setIsSubmitting(false);
   };
   
-  const handleGuestLogin = async () => {
-    if (!auth) return;
-    setIsSubmitting(true);
-    try {
-      const userCredential = await signInAnonymously(auth);
-      const guestUser: User = { name: 'Guest Captain', email: '', phone: '' };
-
-      if (firestore) {
-        const captainProfileRef = doc(firestore, "captainProfiles", userCredential.user.uid);
+   const handleDetailsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name && phone && firebaseUser && firestore && gender) {
+      setIsSubmitting(true);
+      const newUser: User = { name, email, phone: `+91${phone}`, gender };
+      try {
+        const captainProfileRef = doc(firestore, "captainProfiles", firebaseUser.uid);
+        
         const captainProfileData = {
-          id: userCredential.user.uid,
-          name: 'Guest Captain',
-          vehicleType: 'Bike', // Default vehicle type for guest
-        };
+           id: firebaseUser.uid,
+           phoneNumber: `+91${phone}`,
+           name: name,
+           email: email,
+           gender: gender,
+           vehicleType: 'Bike', // Default, will be set later
+         };
+        
         setDocumentNonBlocking(captainProfileRef, captainProfileData, { merge: true });
+
+        onLoginSuccess(newUser, firebaseUser);
+      } catch (error: any) {
+         toast({ variant: 'destructive', title: "Profile creation failed", description: error.message });
+      } finally {
+        setIsSubmitting(false);
       }
-
-      onLoginSuccess(guestUser, userCredential.user);
-
-    } catch (error: any) {
-      console.error("Error with guest login:", error);
-      toast({ variant: 'destructive', title: "Guest login failed", description: "Please try again." });
-    } finally {
-      setIsSubmitting(false);
+    } else {
+        toast({ variant: 'destructive', title: "Missing Details", description: "Please fill out all required fields." });
     }
   };
 
@@ -168,18 +128,7 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: Captain
         </CardContent>
         <CardFooter className="flex flex-col gap-4 p-6">
             <Button type="submit" className="w-full h-12 text-base" disabled={phone.length !== 10 || isSubmitting}>
-                {isSubmitting && step === 'phone' ? "Sending OTP..." : "Send OTP"}
-            </Button>
-             <div className="relative w-full flex items-center justify-center my-2">
-              <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t"></span>
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Or</span>
-              </div>
-            </div>
-            <Button variant="outline" className="w-full h-12 text-base" onClick={handleGuestLogin} disabled={isSubmitting}>
-              {isSubmitting ? "Logging in..." : "Continue as Guest"}
+                {isSubmitting ? "Sending OTP..." : "Send OTP"}
             </Button>
             <p className="text-xs text-muted-foreground text-center px-4 pt-2">
                 By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> & <a href="#" className="underline">Privacy Policy</a>.
@@ -211,17 +160,63 @@ export default function CaptainLoginPage({ onLoginSuccess, navigateTo }: Captain
         </CardContent>
         <CardFooter className="p-6">
             <Button type="submit" className="w-full h-12 text-base" disabled={otp.length !== 6 || isSubmitting}>
-            {isSubmitting ? "Verifying..." : "Verify & Login"}
+            {isSubmitting ? "Verifying..." : "Verify & Continue"}
             </Button>
         </CardFooter>
     </form>
   );
 
+  const renderDetailsStep = () => (
+    <form onSubmit={handleDetailsSubmit}>
+      <CardHeader className="relative items-center text-center pt-10">
+        <Button variant="ghost" size="icon" onClick={() => setStep('otp')} className="absolute top-4 left-4">
+          <ArrowLeft />
+        </Button>
+        <CardTitle>Your Details</CardTitle>
+        <CardDescription>Tell us a bit about yourself.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 px-6">
+        <div className="space-y-2">
+          <Label htmlFor="name">Full Name</Label>
+          <Input id="name" type="text" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">Email Address</Label>
+          <Input id="email" type="email" placeholder="your.email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+        <div className="space-y-2">
+          <Label>Gender</Label>
+          <RadioGroup onValueChange={setGender} value={gender} className="flex gap-4 pt-2">
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="male" id="male" />
+              <Label htmlFor="male">Male</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="female" id="female" />
+              <Label htmlFor="female">Female</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="other" id="other" />
+              <Label htmlFor="other">Other</Label>
+            </div>
+          </RadioGroup>
+        </div>
+      </CardContent>
+      <CardFooter className="p-6">
+        <Button type="submit" className="w-full h-12 text-base" disabled={!name || !email || !gender || isSubmitting}>
+          {isSubmitting ? "Saving..." : "Save & Continue"}
+        </Button>
+      </CardFooter>
+    </form>
+  );
+
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-secondary/30 p-4">
-       <div id="recaptcha-container-captain" className="hidden"></div>
        <Card className="w-full max-w-sm shadow-2xl">
-            {step === 'phone' ? renderPhoneStep() : renderOtpStep()}
+            {step === 'phone' && renderPhoneStep()}
+            {step === 'otp' && renderOtpStep()}
+            {step === 'details' && renderDetailsStep()}
         </Card>
     </div>
   );

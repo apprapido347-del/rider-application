@@ -8,18 +8,12 @@ import { Label } from '@/components/ui/label';
 import type { User, Screen } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, User as FirebaseUser, signInAnonymously } from 'firebase/auth';
+import { signInAnonymously, User as FirebaseUser } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { doc } from 'firebase/firestore';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
-
-declare global {
-  interface Window {
-    recaptchaVerifier: RecaptchaVerifier;
-    confirmationResult: ConfirmationResult;
-  }
-}
 
 type LoginPageProps = {
   onLoginSuccess: (user: User, firebaseUser: FirebaseUser) => void;
@@ -33,64 +27,50 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [gender, setGender] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
   const { auth, firestore, user: firebaseUser } = useFirebase();
 
-  useEffect(() => {
-    if (!auth) return;
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-      'size': 'invisible',
-      'callback': (response: any) => {
-        // reCAPTCHA solved, allow signInWithPhoneNumber.
-      }
-    });
-
-    return () => {
-      window.recaptchaVerifier.clear();
-    };
-  }, [auth]);
-
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
     setIsSubmitting(true);
-    try {
-      const fullPhoneNumber = `+91${phone}`;
-      const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, window.recaptchaVerifier);
-      window.confirmationResult = confirmationResult;
+    // Dummy logic: just proceed to OTP step
+    setTimeout(() => {
       setStep('otp');
-      toast({ title: "OTP Sent", description: "Check your phone for the verification code." });
-    } catch (error: any) {
-      console.error("Error sending OTP:", error);
-      toast({ variant: 'destructive', title: "Failed to send OTP", description: error.message });
-    } finally {
+      toast({ title: "OTP Sent", description: "Enter '1234' to proceed." });
       setIsSubmitting(false);
-    }
+    }, 500);
   };
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    try {
-      await window.confirmationResult.confirm(otp);
-      onOtpVerified();
-      setStep('details');
-      toast({ title: "Phone number verified!" });
-    } catch (error: any) {
-      console.error("Error verifying OTP:", error);
-      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please check the code and try again." });
-    } finally {
-      setIsSubmitting(false);
+    if (otp === '1234') {
+        try {
+            if(!auth) throw new Error("Auth not initialized");
+            // Sign in anonymously to get a UID for Firestore
+            if (!firebaseUser) {
+              await signInAnonymously(auth);
+            }
+            onOtpVerified();
+            setStep('details');
+            toast({ title: "Phone number verified!" });
+        } catch(error: any) {
+            toast({ variant: 'destructive', title: "Authentication failed", description: error.message });
+        }
+    } else {
+      toast({ variant: 'destructive', title: "Invalid OTP", description: "Please enter '1234'." });
     }
+    setIsSubmitting(false);
   };
 
   const handleDetailsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && phone && firebaseUser && firestore) {
+    if (name && phone && firebaseUser && firestore && gender) {
       setIsSubmitting(true);
-      const newUser: User = { name, email, phone: `+91${phone}` };
+      const newUser: User = { name, email, phone: `+91${phone}`, gender };
       try {
         const userProfileRef = doc(firestore, "userProfiles", firebaseUser.uid);
         
@@ -99,9 +79,10 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
           phoneNumber: newUser.phone,
           name: newUser.name,
           email: newUser.email,
+          gender: newUser.gender,
         };
         
-        setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
+        await setDocumentNonBlocking(userProfileRef, userProfileData, { merge: true });
 
         onLoginSuccess(newUser, firebaseUser);
       } catch (error: any) {
@@ -109,6 +90,8 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
       } finally {
         setIsSubmitting(false);
       }
+    } else {
+        toast({ variant: 'destructive', title: "Missing Details", description: "Please fill out all required fields." });
     }
   };
 
@@ -232,7 +215,7 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email (Optional)</Label>
+                <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
                   type="email"
@@ -240,11 +223,29 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-14"
+                   required
                 />
+              </div>
+               <div className="space-y-2">
+                <Label>Gender</Label>
+                <RadioGroup onValueChange={setGender} value={gender} className="flex gap-4 pt-2">
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="male" id="male" />
+                        <Label htmlFor="male">Male</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="female" id="female" />
+                        <Label htmlFor="female">Female</Label>
+                    </div>
+                     <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="other" id="other" />
+                        <Label htmlFor="other">Other</Label>
+                    </div>
+                </RadioGroup>
               </div>
             </CardContent>
             <CardFooter>
-              <Button type="submit" className="w-full h-14 text-lg" disabled={!name || isSubmitting}>
+              <Button type="submit" className="w-full h-14 text-lg" disabled={!name || !email || !gender || isSubmitting}>
                 {isSubmitting ? "Saving..." : "Complete Profile"}
               </Button>
             </CardFooter>
@@ -257,7 +258,6 @@ export default function LoginPage({ onLoginSuccess, onOtpVerified, navigateTo }:
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <div id="recaptcha-container"></div>
       <header className="flex items-center p-2 bg-primary h-[65px] text-primary-foreground">
         <Button 
           variant="ghost" 

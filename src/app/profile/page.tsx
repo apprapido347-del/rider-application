@@ -22,6 +22,7 @@ import {
   MessageSquareQuote,
   Trash2,
   Edit,
+  User as UserIcon,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
@@ -87,7 +88,7 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
             <label htmlFor="profile-pic-upload" className="cursor-pointer group">
               <Avatar className="h-24 w-24 border-4 border-background shadow-md">
                 {profilePic && <img src={profilePic} alt={user?.name} className="aspect-square h-full w-full" />}
-                <AvatarFallback>{user?.name?.charAt(0) || 'U'}</AvatarFallback>
+                <AvatarFallback className="text-4xl">{user?.name?.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
               <div className="absolute bottom-1 right-1 bg-primary rounded-full p-1.5 border-2 border-background group-hover:bg-primary/90 transition-colors">
                 <Edit className="h-4 w-4 text-primary-foreground" />
@@ -100,6 +101,18 @@ export default function ProfilePage({ user, navigateTo, onUserUpdate, onLogout }
             <p className="text-sm text-muted-foreground">{user?.email}</p>
           </div>
         </div>
+
+        {user?.gender && (
+            <Card>
+                <CardContent className="p-4">
+                    <div className="flex items-center gap-4">
+                        <UserIcon className="h-5 w-5 text-muted-foreground"/>
+                        <p className="font-medium">Gender</p>
+                        <p className="ml-auto text-muted-foreground capitalize">{user.gender}</p>
+                    </div>
+                </CardContent>
+            </Card>
+        )}
 
         <Card>
           <CardContent className="p-2">

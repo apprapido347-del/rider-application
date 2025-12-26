@@ -32,6 +32,7 @@ export type User = {
   phone: string;
   name: string;
   email: string;
+  gender?: 'male' | 'female' | 'other';
 };
 
 export type Ride = {
