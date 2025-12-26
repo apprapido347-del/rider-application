@@ -1,6 +1,6 @@
 'use client';
 import VehicleIcon from './VehicleIcon';
-import type { Ride, Service } from '@/lib/types';
+import type { Ride, Service, CaptainProfile } from '@/lib/types';
 import { useEffect, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { GeoPoint, collection, query, where } from 'firebase/firestore';
@@ -54,7 +54,7 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
     return q;
   }, [firestore, stage, selectedService]);
 
-  const { data: onlineCaptains } = useCollection(onlineCaptainsQuery);
+  const { data: onlineCaptains } = useCollection<CaptainProfile>(onlineCaptainsQuery);
   // --- End Real-time Captains ---
 
 

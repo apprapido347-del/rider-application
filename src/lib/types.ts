@@ -49,6 +49,8 @@ export type CaptainProfile = {
   name: string;
   vehicleType: 'Bike' | 'Auto' | 'Cab';
   status: 'pending' | 'approved' | 'blocked';
+  isOnline?: boolean;
+  location?: GeoPoint;
 }
 
 export type Ride = {
