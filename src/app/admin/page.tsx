@@ -16,8 +16,8 @@ type AdminLoginPageProps = {
 };
 
 export default function AdminLoginPage({ navigateTo, onLoginSuccess }: AdminLoginPageProps) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('rider12@GMAIL.COM');
+  const [password, setPassword] = useState('1212');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { auth } = useFirebase();
