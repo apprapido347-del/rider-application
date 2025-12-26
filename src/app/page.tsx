@@ -1,4 +1,5 @@
 
+
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import { FirebaseClientProvider, useUser, useDoc } from '@/firebase';
@@ -111,7 +112,7 @@ function App() {
     if (userRole === 'captain') {
       setCurrentScreen('captain-documents');
     } else {
-      setCurrentScreen('permissions');
+       setCurrentScreen('permissions');
     }
   }
 
@@ -129,13 +130,13 @@ function App() {
         }
      }
     if (userRole === 'captain') {
-      // For captains, this is an intermediate step. The flow continues in CaptainLoginPage/CaptainVehicleSelectionPage.
-      // Do nothing here to allow those components to control navigation.
+      // For captains, this is the FINAL step after vehicle selection.
+      setCurrentScreen('captain-dashboard');
     } else if (userRole === 'admin') {
       setCurrentScreen('admin-dashboard');
     }
     else {
-      // For riders, this is the final step
+      // For riders, this is an intermediate step before permissions.
       onDetailsComplete();
     }
   }, [userRole]);
