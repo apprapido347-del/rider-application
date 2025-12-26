@@ -73,7 +73,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
   };
 
   const handleBook = async (service: Service['id']) => {
-    if (!firestore || !firebaseUser) {
+    if (!firestore || !firebaseUser || !user) {
         toast({ variant: "destructive", title: "Error", description: "You must be logged in to book a ride." });
         return;
     }
@@ -83,6 +83,8 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     try {
         const ridePayload = {
             riderId: firebaseUser.uid,
+            riderName: user.name,
+            riderPhone: user.phone,
             pickupLocation: pickup,
             dropLocation: destination,
             status: 'SEARCHING',
@@ -119,7 +121,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
       const finalRide: Ride = {
           id: activeRideId,
           captain: {
-              name: `Captain ${rideData.captainId || 'N/A'}`,
+              name: rideData.captainName || `Captain ${rideData.captainId || 'N/A'}`,
               vehicle: 'KA-01-AB-1234',
               rating: 4.8,
               image: 'https://picsum.photos/seed/captain/100/100',
@@ -150,7 +152,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
     return {
         id: activeRideId || '',
         captain: {
-            name: `Captain ${rideData.captainId || 'N/A'}`,
+            name: rideData.captainName || `Captain ${rideData.captainId || 'N/A'}`,
             vehicle: 'KA-01-AB-1234',
             rating: 4.8,
             image: 'https://picsum.photos/seed/captain/100/100',

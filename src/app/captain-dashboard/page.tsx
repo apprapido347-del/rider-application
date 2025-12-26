@@ -130,7 +130,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
         where('status', 'in', ['ACCEPTED', 'ARRIVED', 'STARTED'])
       );
     }, [firestore, firebaseUser]);
-    const { data: currentRides } = useCollection(currentRideQuery);
+    const { data: currentRides } = useCollection<Ride>(currentRideQuery);
 
 
     useEffect(() => {
@@ -141,7 +141,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
         }
     }, [currentRides]);
 
-    const potentialRideRequest = rideRequests && rideRequests.length > 0 ? rideRequests[0] : null;
+    const potentialRideRequest = rideRequests && rideRequests.length > 0 ? rideRequests[0] as Ride : null;
 
     const handleOnlineToggle = (checked: boolean) => {
         if (!isApproved) {
@@ -170,16 +170,17 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
     }
     
     const handleAccept = async () => {
-        if (!firestore || !firebaseUser || !potentialRideRequest) return;
+        if (!firestore || !firebaseUser || !potentialRideRequest || !captainProfile) return;
         
         try {
             const rideRef = doc(firestore, 'rides', potentialRideRequest.id);
             await updateDoc(rideRef, {
                 status: 'ACCEPTED',
                 captainId: firebaseUser.uid,
+                captainName: captainProfile.name, // Denormalize captain name
                 captainLocation: captainLocation, // Set initial location
             });
-            toast({ title: "Ride Accepted!", description: `Picking up rider.`});
+            toast({ title: "Ride Accepted!", description: `Picking up ${potentialRideRequest.riderName || 'rider'}.`});
             // The useCollection hook for currentRides will automatically update the state
         } catch (error: any) {
             toast({ variant: "destructive", title: "Could not accept ride.", description: error.message });
@@ -310,6 +311,7 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="text-left space-y-2">
+                                    <p><span className="font-semibold">Rider:</span> {potentialRideRequest.riderName}</p>
                                     <p><span className="font-semibold">From:</span> {potentialRideRequest.pickupLocation}</p>
                                     <p><span className="font-semibold">To:</span> {potentialRideRequest.dropLocation}</p>
                                     <p className="text-center text-3xl font-bold py-2">₹{potentialRideRequest.estimatedFare}</p>
@@ -328,12 +330,13 @@ export default function CaptainDashboardPage({ captain, onLogout }: { captain: U
                         <Card className="w-full rounded-t-2xl bg-slate-800 border-slate-700 text-white">
                              <CardHeader className="text-center">
                                 <CardTitle>Ride In Progress</CardTitle>
+                                <CardTitle className="text-base text-slate-300">To: {activeRide.dropLocation}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                               <div className="text-left space-y-2">
-                                    <p><span className="font-semibold">From:</span> {activeRide.pickupLocation}</p>
-                                    <p><span className="font-semibold">To:</span> {activeRide.dropLocation}</p>
-                                    <p className="text-center text-xl font-bold py-2">Status: {activeRide.status}</p>
+                               <div className="text-left space-y-2 bg-slate-900 p-3 rounded-lg">
+                                    <p className="text-lg"><span className="font-semibold">Rider:</span> {activeRide.riderName}</p>
+                                    <p className="text-lg"><span className="font-semibold">Phone:</span> {activeRide.riderPhone}</p>
+                                    <p className="text-xl font-bold pt-2">Status: {activeRide.status}</p>
                                 </div>
                                 <div className="flex gap-4 flex-wrap">
                                     {activeRide.status === 'ACCEPTED' && <Button className="flex-1" onClick={() => updateRideStatus('ARRIVED')}>Simulate Arrival</Button>}

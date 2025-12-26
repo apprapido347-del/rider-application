@@ -62,6 +62,10 @@ export type Ride = {
     image: string;
   };
   captainId?: string;
+  captainName?: string; // Denormalized captain name
+  riderId?: string;
+  riderName?: string;   // Denormalized rider name
+  riderPhone?: string;  // Denormalized rider phone
   pickup?: string; // For mock
   pickupLocation?: string; // For firestore
   destination?: string; // For mock
