@@ -7,8 +7,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Screen, User } from '@/lib/types';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, User as FirebaseUser } from 'firebase/auth';
-import { useFirebase } from '@/firebase';
+import type { User as FirebaseUser } from 'firebase/auth';
 
 type AdminLoginPageProps = {
   navigateTo: (screen: Screen) => void;
@@ -20,57 +19,40 @@ export default function AdminLoginPage({ navigateTo, onLoginSuccess }: AdminLogi
   const [password, setPassword] = useState('1212');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
-  const { auth } = useFirebase();
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) {
-      toast({ variant: 'destructive', title: "Error", description: "Authentication service not available." });
-      return;
-    }
     setIsSubmitting(true);
-    try {
-      // Try to sign in
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      
+
+    // Dummy login without Firebase
+    if (email === 'rider12@GMAIL.COM' && password === '1212') {
       toast({
         title: "Login Successful",
         description: "Redirecting to the admin dashboard...",
       });
       
-      const adminUser: User = { name: userCredential.user.email || 'Admin', email: userCredential.user.email || '', phone: '' };
-      onLoginSuccess(adminUser, userCredential.user);
+      const dummyAppUser: User = { name: 'Admin User', email: email, phone: '' };
+      // Create a mock FirebaseUser object since the rest of the app might expect it
+      const dummyFirebaseUser = {
+        uid: 'dummy-admin-uid',
+        email: email,
+        emailVerified: true,
+        isAnonymous: false,
+        providerData: [],
+        // Add other properties with dummy values as needed by your app's types
+      } as unknown as FirebaseUser;
 
-    } catch (error: any) {
-        if (error.code === 'auth/user-not-found') {
-            // If user doesn't exist, create them and then log in
-            try {
-                await createUserWithEmailAndPassword(auth, email, password);
-                // Now try signing in again
-                const userCredential = await signInWithEmailAndPassword(auth, email, password);
-                toast({
-                    title: "Admin account created & logged in!",
-                    description: "Redirecting to the admin dashboard...",
-                });
-                const adminUser: User = { name: userCredential.user.email || 'Admin', email: userCredential.user.email || '', phone: '' };
-                onLoginSuccess(adminUser, userCredential.user);
-            } catch (creationError: any) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Account Creation Failed',
-                    description: creationError.message || 'Could not create a new admin user.',
-                });
-            }
-        } else {
-             toast({
-                variant: 'destructive',
-                title: 'Login Failed',
-                description: error.message || "An unexpected error occurred.",
-            });
-        }
-    } finally {
-      setIsSubmitting(false);
+      onLoginSuccess(dummyAppUser, dummyFirebaseUser);
+
+    } else {
+       toast({
+          variant: 'destructive',
+          title: 'Login Failed',
+          description: "Invalid email or password.",
+      });
     }
+
+    setIsSubmitting(false);
   };
 
   return (
