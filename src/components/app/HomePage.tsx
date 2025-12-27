@@ -182,7 +182,7 @@ export default function HomePage({ user, onRideComplete, navigateTo, handleLogou
 
   return (
     <div className="h-screen w-screen relative overflow-hidden bg-background">
-      <Map stage={stage} activeRide={rideForSheet} selectedService={selectedService} center={mapCenter} onCenterChange={() => setMapCenter(null)}/>
+      <Map stage={stage} activeRide={rideForSheet} selectedService={selectedService} center={mapCenter} onCenterChange={() => setMapCenter(null)} showOtherCaptains={true} />
 
       {stage !== 'searching' && stage !== 'selecting_service' && (
         <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center">

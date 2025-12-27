@@ -47,6 +47,8 @@ type CaptainDashboardPageProps = {
     openChat: (rideId: string) => void;
 };
 
+const INACTIVITY_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours
+
 export default function CaptainDashboardPage({ captain, onLogout, openChat }: CaptainDashboardPageProps) {
     const [isOnline, setIsOnline] = useState(false);
     const [activeSheet, setActiveSheet] = useState<SheetContentType>(null);
@@ -112,6 +114,22 @@ export default function CaptainDashboardPage({ captain, onLogout, openChat }: Ca
         }
         return () => clearInterval(intervalId);
     }, [isOnline, firestore, activeRide, captainLocation, firebaseUser]);
+    
+    // Auto-offline timer
+    useEffect(() => {
+        let inactivityTimer: NodeJS.Timeout;
+        if (isOnline && !activeRide) {
+            inactivityTimer = setTimeout(() => {
+                handleOnlineToggle(false);
+                toast({
+                    title: "You've been set to offline due to inactivity.",
+                    description: "You can go online again at any time."
+                });
+            }, INACTIVITY_TIMEOUT_MS);
+        }
+
+        return () => clearTimeout(inactivityTimer);
+    }, [isOnline, activeRide]);
 
 
     // Query for ride requests
@@ -277,7 +295,7 @@ export default function CaptainDashboardPage({ captain, onLogout, openChat }: Ca
     return (
         <Sheet open={!!activeSheet} onOpenChange={(isOpen) => !isOpen && closeSheet()}>
             <div className="h-screen w-screen relative overflow-hidden bg-background flex flex-col">
-                <Map stage={isOnline ? activeRide ? 'in_ride' : 'idle' : 'searching'} activeRide={activeRide} />
+                <Map stage={isOnline ? activeRide ? 'in_ride' : 'idle' : 'searching'} activeRide={activeRide} showOtherCaptains={isOnline} />
 
                 <header className="absolute top-0 left-0 right-0 p-4 flex justify-between items-start">
                     <Card className="flex items-center gap-3 p-2">

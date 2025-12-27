@@ -12,6 +12,7 @@ type MapProps = {
   selectedService?: Service['id'];
   center?: google.maps.LatLngLiteral | null;
   onCenterChange?: () => void;
+  showOtherCaptains?: boolean;
 };
 
 const KPHB_COORDS = { lat: 17.4948, lng: 78.3996 };
@@ -33,7 +34,7 @@ const latLngToPercent = (lat: number, lng: number) => {
 const PICKUP_POS = latLngToPercent(KPHB_COORDS.lat, KPHB_COORDS.lng);
 const DESTINATION_POS = latLngToPercent(DEST_COORDS.lat, DEST_COORDS.lng);
 
-export default function Map({ stage, activeRide, selectedService, center, onCenterChange }: MapProps) {
+export default function Map({ stage, activeRide, selectedService, center, onCenterChange, showOtherCaptains = true }: MapProps) {
   const mapRef = useRef<google.maps.Map | null>(null);
   const { firestore } = useFirebase();
 
@@ -70,7 +71,7 @@ export default function Map({ stage, activeRide, selectedService, center, onCent
   const showCaptainOnRide = stage === 'in_ride' && activeRide && captainPosition;
   
   // Only show nearby vehicles when idle or selecting a service
-  const showNearbyVehicles = stage === 'idle' || stage === 'selecting_service';
+  const showNearbyVehicles = (stage === 'idle' || stage === 'selecting_service' || showOtherCaptains);
   
   const getStatusText = () => {
       if (!activeRide || stage !== 'in_ride') return null;
