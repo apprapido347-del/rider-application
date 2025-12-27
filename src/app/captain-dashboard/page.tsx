@@ -54,7 +54,8 @@ export default function CaptainDashboardPage({ captain, onLogout, openChat }: Ca
     const [activeSheet, setActiveSheet] = useState<SheetContentType>(null);
     const [activeRide, setActiveRide] = useState<Ride | null>(null);
     const [otp, setOtp] = useState('');
-    const [captainLocation, setCaptainLocation] = useState<GeoPoint>(new GeoPoint(17.4948, 78.3996)); // KPHB Initial
+    // Initialize with a random location around KPHB for more realistic simulation
+    const [captainLocation, setCaptainLocation] = useState<GeoPoint>(() => new GeoPoint(17.4948 + (Math.random() - 0.5) * 0.05, 78.3996 + (Math.random() - 0.5) * 0.05));
 
     const { toast } = useToast();
     const { auth, firestore, user: firebaseUser } = useFirebase();
