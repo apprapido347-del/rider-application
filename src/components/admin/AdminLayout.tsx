@@ -55,7 +55,6 @@ const menuItems = [
   { name: 'Users', icon: Users, screen: 'admin-users' as Screen, badge: '12' },
   { name: 'Rides', icon: Activity, screen: 'admin-rides' as Screen },
   { name: 'SOS Alerts', icon: AlertOctagon, screen: 'admin-sos-alerts' as Screen, badge: '3', badgeColor: 'bg-red-500 text-white' },
-  { name: 'Payments', icon: CreditCard, screen: 'admin-payments' as Screen },
   { name: 'Offers & Promos', icon: Tag, screen: 'admin-offers' as Screen },
   { name: 'Ratings & Complaints', icon: Star, screen: 'admin-ratings' as Screen },
   { name: 'Notifications', icon: Bell, screen: 'admin-notifications' as Screen },

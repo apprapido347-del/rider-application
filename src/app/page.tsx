@@ -11,7 +11,6 @@ import AdminCaptainsPage from '@/app/admin/captains/page';
 import AdminUsersPage from '@/app/admin/users/page';
 import AdminRidesPage from '@/app/admin/rides/page';
 import AdminSosAlertsPage from '@/app/admin/sos-alerts/page';
-import AdminPaymentsPage from '@/app/admin/payments/page';
 import AdminOffersPage from '@/app/admin/offers/page';
 import AdminRatingsPage from '@/app/admin/ratings/page';
 import AdminNotificationsPage from '@/app/admin/notifications/page';
@@ -227,8 +226,6 @@ function App() {
         return <AdminRidesPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'admin-sos-alerts':
         return <AdminSosAlertsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
-      case 'admin-payments':
-        return <AdminPaymentsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'admin-offers':
         return <AdminOffersPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'admin-ratings':
