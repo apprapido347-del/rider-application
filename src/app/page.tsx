@@ -15,6 +15,7 @@ import AdminOffersPage from '@/app/admin/offers/page';
 import AdminRatingsPage from '@/app/admin/ratings/page';
 import AdminNotificationsPage from '@/app/admin/notifications/page';
 import AdminSettingsPage from '@/app/admin/settings/page';
+import AdminPaymentsPage from '@/app/admin/payments/page';
 import PermissionsPage from '@/components/app/PermissionsPage';
 import HomePage from '@/components/app/HomePage';
 import RideHistoryPage from '@/app/ride-history/page';
@@ -234,6 +235,8 @@ function App() {
         return <AdminNotificationsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'admin-settings':
         return <AdminSettingsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
+      case 'admin-payments':
+        return <AdminPaymentsPage user={appUser} onLogout={onLogout} navigateTo={navigateTo} currentScreen={currentScreen} />;
       case 'permissions':
         return <PermissionsPage onPermissionsGranted={handlePermissionsGranted} />;
       case 'home':
