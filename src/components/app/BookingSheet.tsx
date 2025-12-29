@@ -79,7 +79,7 @@ export default function BookingSheet({ pickup, destination, selectedService, onS
                         {serviceOptions.map(service => (
                             <Card
                                 key={service.id}
-                                className={`flex items-center p-3 gap-4 cursor-pointer transition-all ${selectedService === service.id ? 'border-primary ring-1 ring-primary' : 'border'}`}
+                                className={`flex items-center p-3 gap-4 cursor-pointer transition-all border-2 ${selectedService === service.id ? 'border-primary bg-primary/5' : 'border-transparent'}`}
                                 onClick={() => onServiceSelect(service.id)}
                             >
                                 <VehicleIcon service={service.id} className="h-10 w-10 p-1" />
