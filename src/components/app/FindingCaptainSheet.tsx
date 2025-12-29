@@ -29,7 +29,7 @@ export default function FindingCaptainSheet({ onCancel }: FindingCaptainSheetPro
     }, []);
 
     return (
-        <div className="absolute bottom-0 left-0 right-0 z-10 p-4">
+        <div className="absolute bottom-0 left-0 right-0 z-30 p-4">
             <Card className="rounded-2xl shadow-2xl">
                 <CardContent className="p-6 text-center space-y-4">
                     <div className="relative w-24 h-24 mx-auto">

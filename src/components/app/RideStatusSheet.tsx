@@ -16,7 +16,7 @@ export default function RideStatusSheet({ ride, onCancel, openChat }: RideStatus
     const [pin] = useState("1234");
 
     return (
-        <div className="absolute bottom-0 left-0 right-0 z-10">
+        <div className="absolute bottom-0 left-0 right-0 z-30">
             <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
                 <CardContent className="p-4 space-y-4">
                     <div className="flex items-center justify-between p-4 bg-secondary rounded-lg">

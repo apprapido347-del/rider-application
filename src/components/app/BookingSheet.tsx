@@ -56,7 +56,7 @@ export default function BookingSheet({ pickup, destination, selectedService, onS
 
   return (
     <Sheet>
-        <div className="absolute bottom-0 left-0 right-0 z-10">
+        <div className="absolute bottom-0 left-0 right-0 z-30">
             <Card className="rounded-t-2xl rounded-b-none shadow-2xl bg-background">
                 <CardContent className="p-4 space-y-4">
                     <div className="flex items-center">
