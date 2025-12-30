@@ -198,7 +198,10 @@ function App() {
     // Return to the previous screen based on role
     if (userRole === 'captain') {
       setCurrentScreen('captain-dashboard');
+    } else if (userRole === 'rider') {
+      setCurrentScreen('home');
     } else {
+      // Fallback for any other case
       setCurrentScreen('home');
     }
   }
