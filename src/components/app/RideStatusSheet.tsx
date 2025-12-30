@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Phone, MessageCircle, ShieldAlert, Star } from 'lucide-react';
 import type { Ride } from '@/lib/types';
@@ -18,22 +18,23 @@ export default function RideStatusSheet({ ride, onCancel, openChat }: RideStatus
     return (
         <div className="absolute bottom-0 left-0 right-0 z-30">
             <Card className="rounded-t-2xl rounded-b-none shadow-2xl">
-                <CardContent className="p-4 space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-secondary rounded-lg">
-                        <div>
-                            <p className="font-bold text-lg">{ride.captain.name}</p>
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                <Star className="w-4 h-4 text-primary fill-primary"/>
-                                <span>{ride.captain.rating}</span>
-                                <span className="mx-1">•</span>
-                                <span>{ride.captain.vehicle}</span>
-                            </div>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <p className="font-bold text-lg">{ride.captain.name}</p>
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Star className="w-4 h-4 text-primary fill-primary"/>
+                            <span>{ride.captain.rating}</span>
+                            <span className="mx-1">•</span>
+                            <span>{ride.captain.vehicle}</span>
                         </div>
-                        <Avatar className="h-16 w-16">
-                            <AvatarFallback>{ride.captain.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
                     </div>
-
+                    <Avatar className="h-16 w-16">
+                        <AvatarFallback>{ride.captain.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                </div>
+              </CardHeader>
+                <CardContent className="p-4 pt-0 space-y-4">
                     {ride.status !== 'STARTED' && (
                         <div className="text-center p-4 bg-primary/10 rounded-lg border border-primary/20">
                             <p className="text-sm text-muted-foreground">Your verification PIN</p>
